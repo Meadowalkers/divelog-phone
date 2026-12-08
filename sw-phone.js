@@ -21,7 +21,7 @@
    dropped on activate. Paths are relative, so the shell works from a
    subfolder (GitHub Pages serves a project from /<repo>/). */
 
-const VERSION = "divelog-phone-b4a3bdc354ee";
+const VERSION = "divelog-phone-cde8850c30dd";
 const SHELL = ["./", "index.html", "manifest.webmanifest",
                "icon-180.png", "icon-192.png", "icon-512.png"];
 

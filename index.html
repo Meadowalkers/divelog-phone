@@ -286,6 +286,23 @@ button.link { border: 0; background: none; padding: 0 4px; color: var(--accent-t
                   cursor: pointer; }
 .lifelist label.on { font-weight: 600; }
 .lifelist input { margin: 0; min-height: 0; padding: 0; }
+/* A person's dives, opened under their name. The People table is wider than
+   its card (notes do not wrap) and wider than a phone by far, so it scrolls
+   sideways; the list holds still, no wider than the card, so it never starts
+   off the left-hand edge or puts "Show all" off the right. 1080px is the
+   card's inside at full width, 100px the page, card and cell padding around
+   it. Its headings are not sticky: inside the register's own scrolling box
+   they would pin over the register's. The site and the roles wrap; a date or
+   a depth broken over two lines reads as two figures. */
+.pdives { position: sticky; left: 10px; max-width: min(1080px, calc(100vw - 100px));
+          margin: 2px 0 6px; }
+.pdives .addrow { justify-content: space-between; align-items: center; margin: 0 0 4px; }
+.pdives th { position: static; cursor: default; background: none; }
+.pdives td, .pdives th { padding: 5px 8px; }
+#peoplerows .pdives td { white-space: nowrap; }
+#peoplerows .pdives td.site { white-space: normal; min-width: 8em; }
+#peoplerows .pdives td.role { white-space: normal; }
+.backlink { display: inline-block; margin: 0 0 6px; font-size: 13px; color: var(--accent-text); }
 /* photographs. A contact sheet in the Media view, a strip everywhere else.
    The thumbnails are the small JPEGs the server made; the full-size original
    is one tap away and is never what fills a grid. */
@@ -433,6 +450,8 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
   /* Columns by priority. Country, temperature and computer are all in the
      detail pane one tap away, and the table is only a way of getting there. */
   .c2 { display: none; }
+  /* Less padding around the card here; see .pdives above. */
+  .pdives { max-width: calc(100vw - 84px); }
   input[type=search] { min-width: 0; flex: 1 1 180px; }
   .count { margin-left: 0; }
 }
@@ -456,6 +475,11 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
   #kitrows button { padding: 6px 8px; font-size: 13px; }
   #liferows td { white-space: normal; }
   #liferows td.lname { min-width: 0; overflow-wrap: anywhere; }
+  /* Four columns in about 300px: a size down, and a site name breaks inside
+     a word only when one word alone will not fit. */
+  .pdives table { font-size: 13px; }
+  .pdives td, .pdives th { padding: 7px 4px; }
+  #peoplerows .pdives td.site { min-width: 0; overflow-wrap: anywhere; }
   .siteform th { width: 8em; }
   .tiles { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   .tile .n { font-size: 21px; }
@@ -624,6 +648,8 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
   </section>
 
   <section class="detail" id="detail" data-view="log">
+    <!-- Only while this dive was opened from a person on the People tab. -->
+    <a href="#" class="backlink" id="dback" hidden>← Back to People</a>
     <h2 id="dtitle">Dive</h2>
     <div class="card">
       <div id="chtoggles" class="chrow"></div>
@@ -1659,7 +1685,11 @@ function showError(message) {
   if (message) setTimeout(() => { $("#derr").textContent = ""; }, 6000);
 }
 
-async function openDive(id) {
+/* `fromPerson` is the person on the People tab this was opened from, if it
+   was: what "← Back to People" returns to. Every other way of opening a dive
+   leaves it out, so the link goes the moment he has moved on. */
+async function openDive(id, fromPerson = null) {
+  DIVE_FROM_PERSON = fromPerson;
   SEL = id; draw();
   DETAIL = await (await fetch("/api/dive/" + id)).json();
   renderDetail();
@@ -1696,6 +1726,7 @@ function renderDetail() {
   $("#dtitle").textContent = `Dive ${d.dive_number ?? d.id} — ${d.site || "unknown site"}`
     + (d.country ? `, ${d.country}` : "");
   profileChart(d);
+  backLink();
 
   $("#dhidden").innerHTML = (d.deleted_at
     ? `<div class="hidden-note"><b>This dive is hidden.</b> It is still in the database
@@ -2334,11 +2365,18 @@ function drawBreakdown() {
 async function selectValue(value, dim = EXPLORE.dim) {
   const ids = await (await fetch(
     `/api/dimension/${dim}/dives?value=${encodeURIComponent(value)}`)).json();
+  selectIds(ids, `${LABELS[dim]}: ${value}`);
+}
+
+/* The dive list narrowed to these dives, saying whose they are, with the ✕
+   that undoes it. Shared by a breakdown row and a person's "Show all in dive
+   list", so there is one narrowing and one way out of it. */
+function selectIds(ids, label) {
   state.ids = new Set(ids);
   const button = $("#clearsel");
   button.hidden = false;
   button.classList.add("on");
-  button.textContent = `${LABELS[dim]}: ${value}  ✕`;
+  button.textContent = `${label}  ✕`;
   apply();
   $("#rows").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -2637,6 +2675,14 @@ function draw() {
    open record, so they carry their own smaller editor instead of bending it. */
 
 let KIT = [], PEOPLE = [], kitTab = "active";
+/* Whose dives are open beneath their name, and the lists read so far, by
+   person: one open at a time, each read the first time it is opened. A list
+   the server or the snapshot has not got is PERSON_MISSING, not an empty one
+   -- "no dives" would be a lie about a person whose count says 23. */
+let PERSON_OPEN = null, PERSON_DIVES = {}, PERSON_SCROLL = false;
+const PERSON_MISSING = "missing";
+/* The person the dive page was opened from; see openDive(). */
+let DIVE_FROM_PERSON = null;
 /* Which kit item is open beneath its row, if any: every field that does not
    fit in a column, and its photographs. Under the row rather than a page of
    its own, because the point of them is to sit beside the serial number. */
@@ -2653,7 +2699,20 @@ async function loadKit() {
 
 async function loadPeople() {
   PEOPLE = await (await fetch("/api/people")).json();
+  /* Read again whenever the register is: it reloads on every visit and after
+     every write, and a dive renumbered, re-sited or hidden since moves these
+     lists as surely as it moves the counts beside them. */
+  PERSON_DIVES = {};
+  if (PERSON_OPEN !== null) await readPersonDives(PERSON_OPEN);
   renderPeople();
+}
+
+async function readPersonDives(id) {
+  if (PERSON_DIVES[id] !== undefined) return;
+  try {
+    const response = await fetch(`/api/person/${id}/dives`);
+    PERSON_DIVES[id] = response.ok ? await response.json() : PERSON_MISSING;
+  } catch (e) { PERSON_DIVES[id] = PERSON_MISSING; }
 }
 
 /* Which register an entity's cells live in: how to redraw it after a write,
@@ -3018,13 +3077,104 @@ function renderPeople() {
   $("#peoplecount").textContent = `${rows.length} of ${PEOPLE.length}`;
   $("#peoplerows").innerHTML = rows.length ? rows.map(p => `<tr>
       ${ecell("person", p.id, "display_name", p.display_name)}
-      <td class="num">${p.dives}</td>
+      <td class="num">${p.dives ? `<button class="link" data-persondives="${p.id}"
+        aria-expanded="${PERSON_OPEN === p.id}" title="${PERSON_OPEN === p.id ? "hide" : "list"
+        } these dives">${p.dives} ${PERSON_OPEN === p.id ? "▴" : "▾"}</button>` : "0"}</td>
       <td>${fmtDay(p.last_dive)}</td>
       ${ecell("person", p.id, "phone", p.phone, "")}
       ${ecell("person", p.id, "email", p.email, "")}
       ${ecell("person", p.id, "notes", p.notes, "")}
-    </tr>`).join("")
+    </tr>`
+    + (PERSON_OPEN === p.id ? `<tr class="photorow"><td colspan="6" id="personopen"></td></tr>`
+                            : "")).join("")
     : `<tr><td colspan="6" class="empty">nothing matches</td></tr>`;
+  if (PERSON_OPEN !== null) renderPersonOpen();
+  PERSON_SCROLL = false;       /* once, even if a search has hidden the row */
+}
+
+/* The open person's dives, newest first, a row each: what the Owner opens to
+   find "that dive with Sam in Dahab". A row opens the dive; the date is also
+   a link, so there is something to tab to and something that looks pressable.
+   Number and time go on a phone, as they do in the dive table -- the date and
+   the site are how a dive is recognised. */
+function renderPersonOpen() {
+  const host = $("#personopen");
+  const p = PEOPLE.find(x => x.id === PERSON_OPEN);
+  if (!host || !p) return;
+  const list = PERSON_DIVES[p.id];
+  if (list === undefined) {
+    host.innerHTML = `<p class="faint">Reading the dives…</p>`;
+    return;
+  }
+  if (list === PERSON_MISSING) {
+    /* A snapshot written before these lists existed has the count and not
+       the list. Saying so beats an empty table under "23". */
+    host.innerHTML = `<p class="faint">${SNAPSHOT
+      ? "Load a newer snapshot to see this list."
+      : "These dives could not be read."}</p>`;
+    return;
+  }
+  host.innerHTML = `<div class="pdives">
+      <div class="addrow"><span class="faint">${list.length} dive${list.length === 1 ? "" : "s"
+        } with ${esc(p.display_name)}, newest first</span>
+        <button data-personfilter="${p.id}">Show all in dive list</button></div>
+      <table><thead><tr>
+        <th class="num c3">No.</th><th>Date</th><th>Site</th><th>Role</th>
+        <th class="num">Depth</th><th class="num c3">Time</th>
+      </tr></thead><tbody>${list.map(d => `<tr data-open="${d.id}">
+        <td class="num c3">${esc(d.dive_number ?? "—")}</td>
+        <td><a href="#" data-open="${d.id}">${fmtDay(d.started_local)}</a></td>
+        <td class="site">${esc(d.site || "—")}</td>
+        <td class="role">${esc((d.roles || []).map(words).join(", ") || "—")}</td>
+        <td class="num">${d.max_depth_m != null ? `${d.max_depth_m.toFixed(1)} m` : "—"}</td>
+        <td class="num c3">${d.duration_seconds
+          ? `${Math.round(d.duration_seconds / 60)} min` : "—"}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+  /* Back from a dive: the list is where he left it, so put it in front of him. */
+  if (PERSON_SCROLL) {
+    PERSON_SCROLL = false;
+    /* "start": the busiest list is longer than a screen, and centring it
+       would land in the middle of it. */
+    host.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+async function personOpen(id) {
+  PERSON_OPEN = PERSON_OPEN === id ? null : id;
+  if (PERSON_OPEN !== null && PERSON_DIVES[id] === undefined) {
+    renderPeople();                     /* "Reading…" while it comes */
+    await readPersonDives(id);
+  }
+  renderPeople();
+}
+
+/* One of them, on the Dive log tab, remembering whose list it came from. */
+async function personDive(id) {
+  const from = PERSON_OPEN;
+  showView("log");
+  await openDive(id, from);
+}
+
+/* All of them in the dive list, by the same narrowing a breakdown row uses. */
+function personFilter(id) {
+  const p = PEOPLE.find(x => x.id === id), list = PERSON_DIVES[id];
+  if (!p || !Array.isArray(list)) return;
+  showView("log");
+  selectIds(list.map(d => d.id), `Person: ${p.display_name}`);
+}
+
+/* "← Back to People": shown only while the dive page is one opened from a
+   person's list. showView() and openDive() both clear what it points at, so
+   it cannot outlive the trip it was for. */
+function backLink() {
+  $("#dback").hidden = DIVE_FROM_PERSON === null;
+}
+
+function backToPeople() {
+  if (DIVE_FROM_PERSON === null) return;
+  PERSON_OPEN = DIVE_FROM_PERSON;
+  PERSON_SCROLL = true;
+  showView("people");
 }
 
 /* ------------------------------------------------------------- sites
@@ -3638,10 +3788,18 @@ function wireRegisters() {
     if (td) ecellEdit(td);
   });
 
-  $("#peoplerows").addEventListener("click", (ev) => {
+  $("#peoplerows").addEventListener("click", async (ev) => {
+    const open = ev.target.closest("button[data-persondives]");
+    if (open) { await personOpen(Number(open.dataset.persondives)); return; }
+    const filter = ev.target.closest("button[data-personfilter]");
+    if (filter) { personFilter(Number(filter.dataset.personfilter)); return; }
+    const dive = ev.target.closest("[data-open]");
+    if (dive) { ev.preventDefault(); await personDive(Number(dive.dataset.open)); return; }
     const td = ev.target.closest("td.ecell");
     if (td) ecellEdit(td);
   });
+  /* On the dive page, but it is the way back to this register. */
+  $("#dback").addEventListener("click", (ev) => { ev.preventDefault(); backToPeople(); });
 }
 
 /* ------------------------------------------------------------------ gas use
@@ -4271,6 +4429,11 @@ function wireMedia() {
 const VIEW_LOADED = {};
 
 function showView(name) {
+  /* Any move between tabs ends a trip from the People tab, and the way back
+     with it -- including the move that started it, which sets it again
+     after. */
+  DIVE_FROM_PERSON = null;
+  backLink();
   document.querySelectorAll("[data-view]").forEach(el => {
     el.classList.toggle("viewoff", el.dataset.view !== name);
   });
