@@ -286,6 +286,89 @@ button.link { border: 0; background: none; padding: 0 4px; color: var(--accent-t
                   cursor: pointer; }
 .lifelist label.on { font-weight: 600; }
 .lifelist input { margin: 0; min-height: 0; padding: 0; }
+/* Checklists. The run screen is worked with a thumb, often a wet one: every
+   step is a row at least 52px tall, the whole row is the tap target, and the
+   boxes are 16px type so iOS does not zoom the page when one takes focus. */
+#clpane:empty, #cldevice:empty, #clincoming:empty { display: none; }
+#clincoming { margin: 10px 0; font-size: 14px; }
+#clincoming .clwait { background: var(--series-fill); border-radius: 8px; padding: 10px 12px;
+                      display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#clincoming ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+#cldevice { margin-top: 18px; }
+#cldevice .clrun > div:first-child { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#cldevice .clrun button { padding: 6px 10px; font-size: 13px; }
+.clstate.waiting { font-weight: 600; color: var(--accent-text); }
+.clstate.laptop { color: var(--ink-faint); }
+#clpane { margin-top: 16px; }
+.clhead { display: flex; gap: 10px; align-items: baseline; justify-content: space-between;
+          flex-wrap: wrap; border-top: 1px solid var(--rule); padding-top: 14px; }
+.clhead h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.clname { white-space: normal; }
+.clacts { white-space: nowrap; text-align: right; }
+.clacts button { padding: 4px 9px; font-size: 13px; margin-left: 4px; }
+.clsec { margin: 16px 0 0; padding-bottom: 4px; min-height: 1px; font-size: 11px; font-weight: 600;
+         letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint);
+         border-bottom: 1px solid var(--rule); text-align: left; }
+.clgrp { margin: 10px 0 0; padding: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink-muted);
+         text-align: left; }
+.clprog { display: block; margin: 8px 0 0; }
+/* The Dive Date box: 16px type for the same reason as the step boxes. */
+.cldate { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px;
+          font-size: 14px; }
+.cldate input[type=date] { font-size: 16px; padding: 8px 10px; }
+.clrun .cldate { margin-top: 6px; font-size: 13px; }
+.clrun .cldate input[type=date] { padding: 4px 8px; }
+/* The standing notes: his own lines, kept as he broke them. */
+.clnotes { white-space: pre-wrap; background: var(--surface-sunk); border-radius: 8px;
+           padding: 10px 12px; margin-top: 10px; font-size: 14px; line-height: 1.45; }
+.clnotesin { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 10px; font: inherit;
+             font-size: 14px; color: var(--ink); background: var(--surface);
+             border: 1px solid var(--rule); border-radius: 8px; }
+.clhint { color: var(--ink-muted); }
+.clstep.na > span:first-of-type { color: var(--ink-faint); text-decoration: line-through; }
+.clstep button.clna { flex: none; min-width: 52px; min-height: 44px; padding: 8px 10px; font-size: 13px; }
+.clstep { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; min-height: 52px;
+          padding: 8px 6px; border-bottom: 1px solid var(--rule); font-size: 16px;
+          cursor: pointer; box-sizing: border-box; }
+.clstep > span:first-of-type { flex: 1 1 11em; }
+.clstep small { display: block; font-size: 12px; }
+.clstep input[type=checkbox] { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0;
+                               flex: none; accent-color: var(--accent-mark); }
+.clstep input[type=number], .clstep input[type=text] { font-size: 16px; padding: 10px; width: 6.5em; }
+.clstep input[type=text] { width: 9em; }
+.clin { white-space: nowrap; color: var(--ink-muted); }
+.clflag { flex-basis: 100%; color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.clflag:empty { display: none; }
+.clfoot { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+.clfoot button { padding: 12px 18px; font-size: 15px; }
+.clfoot textarea { flex: 1 1 100%; box-sizing: border-box; min-height: 64px; padding: 10px;
+                   font: inherit; font-size: 16px; color: var(--ink); background: var(--surface);
+                   border: 1px solid var(--rule); border-radius: 8px; }
+.clrow { display: flex; gap: 8px; align-items: center; padding: 5px 0;
+         border-bottom: 1px solid var(--rule); font-size: 14px; }
+.clrow.sel { background: var(--series-fill); }
+.clrow .cltext { flex: 1; }
+.clform input { flex: 1 1 9em; min-width: 0; }
+.clform #clf_text { flex: 3 1 16em; }
+.clform #clf_unit, .clform #clf_low, .clform #clf_high { flex: 0 1 5.5em; }
+.clrun { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin-top: 10px;
+         font-size: 13px; }
+.clrun.removed { opacity: .6; }
+.cldive { margin-top: 4px; }
+.cldive button:not(.link), .clpick select { padding: 4px 9px; font-size: 13px; }
+.clpick { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.clpick select { max-width: 19em; }
+.clvals { width: auto; margin-top: 6px; }
+.clvals td, .clvals th { padding: 3px 14px 3px 0; white-space: normal; font-size: 13px; border: 0;
+                         position: static; background: none; cursor: default; }
+.clvals tr:hover { background: none; }
+.clvals button.link { padding: 0; text-align: left; font: inherit; }
+.clnote { margin: 6px 0 0; }
+.clskip { color: var(--ink-faint); font-style: italic; }
+.clout { color: var(--accent-text); font-weight: 600; }
+.cltrend { margin-top: 14px; }
+.cltrend svg { width: 100%; height: auto; display: block; margin: 6px 0 10px; }
+.cltable th { cursor: default; }
 /* A person's dives, opened under their name. The People table is wider than
    its card (notes do not wrap) and wider than a phone by far, so it scrolls
    sideways; the list holds still, no wider than the card, so it never starts
@@ -523,6 +606,7 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
     <button data-show="people">People</button>
     <button data-show="sites">Sites</button>
     <button data-show="marine">Marine life</button>
+    <button data-show="checklists">Checklists</button>
     <button data-show="sac">Gas use</button>
     <button data-show="import">Import</button>
     <button data-show="history">History</button>
@@ -789,6 +873,36 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
         it off the tick list on a dive; it stays on every dive it was seen on, and
         can be restored. Nothing here is ever deleted.</p>
       </div>
+    </div>
+  </section>
+
+  <section data-view="checklists">
+    <h2>Checklists</h2>
+    <div class="card">
+      <p class="hidden-note" id="clmissing" hidden></p>
+      <div id="clbody">
+      <div class="filters">
+        <button data-cl="shown" class="on">Shown</button>
+        <button data-cl="hidden">Hidden</button>
+        <button data-cl="all">All</button>
+        <span class="count" id="clcount"></span>
+      </div>
+      <div class="err" id="clerr"></div>
+      <!-- Filled by the script, and only where a write could succeed. -->
+      <div id="cladd"></div>
+      <!-- The laptop only: runs sent from the phone, waiting to be imported. -->
+      <div id="clincoming"></div>
+      <div id="cllist"></div>
+      <!-- The checklist that is open: being run, edited, or its history. -->
+      <div id="clpane"></div>
+      <p class="sub">A packing list is ticks on this device, cleared by Reset. A
+        recorded checklist keeps every run, and a run shows on every dive of its
+        Dive Date, or on the one dive it is pinned to. Hiding a checklist or a run deletes nothing; both can be restored.</p>
+      </div>
+      <!-- The phone's snapshot copy only: runs completed on this device, and
+           sending them to the laptop. Outside #clbody, so it is there even
+           under a snapshot too old to hold the checklists. -->
+      <div id="cldevice"></div>
     </div>
   </section>
 
@@ -1077,6 +1191,17 @@ async function snapshotBoot() {
      offline from the home screen even before its first snapshot. */
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.register(PHONE_WORKER).catch(() => {});
+
+  /* Ask that what this app keeps is not cleared when the phone runs short of
+     space: the snapshot can be loaded again, a checklist run that has not
+     reached the laptop cannot. Asked once -- granted, it stays granted -- and
+     a browser without the question, or one that says no, changes nothing. */
+  try {
+    const storage = navigator.storage;
+    if (storage && storage.persist)
+      Promise.resolve(storage.persisted ? storage.persisted() : false)
+        .then(kept => kept || storage.persist()).catch(() => {});
+  } catch (e) {}
 
   let meta;
   try { meta = await snapGet("meta"); } catch (error) { meta = undefined; }
@@ -1949,6 +2074,7 @@ async function renderLinks() {
     + linkGroup("Dive type", "dive_type", d.dive_types || [], null)
     + linkGroup("Kit", "equipment", d.equipment || [], null)
     + `<div id="dlife" style="margin-top:12px"></div>`
+    + `<div id="dcheck" style="margin-top:12px"></div>`
     + linkGroup("Operator", "organisation", d.organisations || [], EDITABLE.organisation_roles)
     + gasSection(d)
     + (extras.length ? `<div style="margin-top:12px"><span style="font-size:11px;
@@ -1956,6 +2082,7 @@ async function renderLinks() {
         extras</span><div class="chips">${extras.map(e =>
         `<span class="chip">${esc(e)}</span>`).join("")}</div></div>` : "");
   renderDiveLife();
+  renderDiveChecklists();
 
   for (const select of $("#dchips").querySelectorAll("select[data-add-for]")) {
     const kind = select.dataset.addFor;
@@ -2256,7 +2383,8 @@ async function loadKitSets() {
     : `<option value="">no kit sets yet</option>`;
 }
 
-const HISTORY_WORDS = { marine_species: "marine life" };
+const HISTORY_WORDS = { marine_species: "marine life", checklist_item: "checklist step",
+                        checklist_run: "checklist run" };
 
 async function loadHistory() {
   const rows = await (await fetch("/api/history")).json();
@@ -3746,11 +3874,1373 @@ function wireLife() {
   });
 }
 
+/* ------------------------------------------------------- checklists
+
+   The lists worked down before a dive (v19). Two kinds, and they differ in
+   where their ticks go:
+
+     packing   ticks only, kept on this device in localStorage with the Dive
+               Date they are for, and cleared by Reset. Nothing about a
+               packing run is ever sent anywhere.
+     recorded  a tick, a number or a few words per step. Work in progress is
+               written to localStorage on every tap, so a reload or a phone
+               that slept loses nothing; Finish sends the whole run, once,
+               under a uuid made here -- so a save that is repeated is stored
+               once. On the phone's snapshot copy there is nowhere to send
+               it: the finished run is kept on the device and goes to the
+               laptop in a file ("on this device" below).
+
+   CL is null until it has been read, and stays null on a phone whose
+   snapshot was made before any of this existed. CLV is the checklist open
+   under the list and what is being done with it: edit, run or history. */
+let CL = null, clTab = "shown";
+const CLV = { id: null, mode: null, edit: null, runs: null, series: [], hiddenRuns: false,
+              notes: null };
+/* Where a recorded checklist can be run: on the laptop, which saves the run
+   to the log, and on the phone's snapshot copy, which keeps it on the device
+   until it is sent (see "on this device" below). Not on a phone reading the
+   laptop over Tailscale: that page can neither write nor keep a file. */
+const CL_RUNS_HERE = WRITABLE || SNAPSHOT;
+const CL_KINDS = { packing: "Packing", recorded: "Recorded" };
+const CL_TYPES = { tick: "Tick", number: "Number", text: "Text" };
+const CL_HEAD = `font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint)`;
+
+const clOne = id => (CL || []).find(c => c.id === id);
+const inClTab = c => clTab === "all" || (clTab === "hidden" ? c.hidden_at : !c.hidden_at);
+const clWhen = t => t ? String(t).slice(0, 16).replace("T", " ") : "—";
+const clPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function clError(message) {
+  $("#clerr").textContent = message || "";
+  if (message) setTimeout(() => { $("#clerr").textContent = ""; }, 8000);
+}
+
+async function loadChecklists() {
+  const response = await fetch("/api/checklists");
+  CL = response.ok ? await response.json() : null;
+  renderChecklists();
+  if (CL) await clRefreshPane();
+  if (WRITABLE) await clLoadIncoming();
+  if (SNAPSHOT) await clDeviceLoad();
+}
+
+function renderChecklists() {
+  $("#clmissing").hidden = CL !== null;
+  $("#clbody").hidden = CL === null;
+  if (CL === null) {
+    $("#cllist").innerHTML = ""; $("#clpane").innerHTML = "";
+    $("#clmissing").textContent = SNAPSHOT
+      ? "This snapshot was made before checklists were added to the log. Back up on the "
+        + "laptop, then use Load newer above."
+      : "Checklists could not be read.";
+    return;
+  }
+  const shown = CL.filter(c => !c.hidden_at).length;
+  const rows = CL.filter(inClTab);
+  $("#clcount").textContent =
+    `${rows.length} listed — ${shown} shown, ${CL.length - shown} hidden`;
+  $("#cllist").innerHTML = !rows.length
+    ? `<p class="faint">${CL.length ? "None on this tab." : WRITABLE
+        ? "No checklists yet. Name one above to start." : "No checklists yet."}</p>`
+    : `<div class="tablewrap"><table><thead><tr><th>Checklist</th><th class="num">Steps</th>
+        <th class="c2">Runs</th><th></th></tr></thead><tbody>${rows.map(clListRow).join("")}
+        </tbody></table></div>`;
+  renderClAdd();
+}
+
+/* What can be done with a checklist from where this page is. Running a
+   packing list touches nothing but this device, so it is offered everywhere;
+   a recorded run has to be saved, so it is offered only where a save can
+   succeed. Editing and hiding likewise. */
+function clListRow(c, n, rows) {
+  const live = !c.hidden_at, recorded = c.kind === "recorded";
+  const first = n === 0, last = n === rows.length - 1;
+  const runs = !recorded ? "—" : c.runs
+    ? `${clPlural(c.runs, "run")} · last ${clWhen(c.last_run).slice(0, 10)}${
+        c.unattached ? ` · ${c.unattached} not linked to a dive` : ""}` : "none yet";
+  const acts = [
+    live && c.items.length && (!recorded || CL_RUNS_HERE)
+      ? `<button data-clrun="${c.id}">Run</button>` : "",
+    recorded ? `<button data-clhistory="${c.id}">History</button>` : "",
+    WRITABLE && live ? `<button data-cledit="${c.id}">Edit</button>` : "",
+    WRITABLE ? (live ? `<button data-clhide="${c.id}">Hide</button>`
+                     : `<button data-clrestore="${c.id}">Restore</button>`) : "",
+    /* Up and down the tab as it is listed now; the hidden ones keep their
+       places in the order whichever tab this is. */
+    WRITABLE ? `<button data-clorderup="${c.id}" title="move up the list"${
+        first ? " disabled" : ""}>▲</button><button data-clorderdown="${c.id}"
+        title="move down the list"${last ? " disabled" : ""}>▼</button>` : "",
+  ].join("");
+  return `<tr class="${CLV.id === c.id ? "sel" : ""}"><td class="clname"><b>${esc(c.name)}</b>
+      <span class="chip">${CL_KINDS[c.kind] || esc(c.kind)}</span>${
+      c.hidden_at ? ` <span class="chip">hidden${
+        c.hidden_reason ? " · " + esc(c.hidden_reason) : ""}</span>` : ""}${
+      c.notes ? `<div class="faint">${esc(c.notes)}</div>` : ""}</td>
+    <td class="num">${c.items.length}</td><td class="c2">${runs}</td>
+    <td class="clacts">${acts}</td></tr>`;
+}
+
+function renderClAdd() {
+  $("#cladd").innerHTML = !WRITABLE ? "" : `<div class="addrow">
+    <input id="clnewname" placeholder="new checklist" aria-label="new checklist">
+    <select id="clnewkind" aria-label="kind">
+      <option value="recorded">Recorded — ticks and values, each run kept</option>
+      <option value="packing">Packing — ticks only, reset when done</option></select>
+    <button data-clcreate="1">Add checklist</button></div>`;
+}
+
+/* One place up or down among the rows on screen. The route takes every
+   checklist's id, hidden ones too, so the two are swapped in the whole order. */
+function clListMove(id, by) {
+  const rows = (CL || []).filter(inClTab), at = rows.findIndex(c => c.id === id);
+  const other = rows[at + by];
+  if (at < 0 || !other) return;
+  const ids = CL.map(c => c.id), a = ids.indexOf(id), b = ids.indexOf(other.id);
+  [ids[a], ids[b]] = [ids[b], ids[a]];
+  return clWrite("/api/edit/checklist/reorder", { ids });
+}
+
+function clShow(tab) {
+  clTab = tab;
+  document.querySelectorAll("button[data-cl]")
+    .forEach(b => b.classList.toggle("on", b.dataset.cl === tab));
+  renderChecklists();
+}
+
+/* ---- the pane under the list ------------------------------------------- */
+
+async function clOpen(id, mode) {
+  const c = clOne(id);
+  if (!c) return;
+  if (mode === "edit" && !WRITABLE) return;
+  if (mode === "run" && c.kind === "recorded" && !CL_RUNS_HERE) return;
+  CLV.id = id; CLV.mode = mode; CLV.edit = null; CLV.runs = null; CLV.series = [];
+  CLV.notes = null;
+  renderChecklists();
+  await clRefreshPane();
+}
+
+function clClose() {
+  CLV.id = null; CLV.mode = null; CLV.edit = null; CLV.notes = null;
+  renderChecklists();
+  $("#clpane").innerHTML = "";
+  clWakeSync();
+}
+
+async function clRefreshPane() {
+  const c = clOne(CLV.id);
+  if (!c || !CLV.mode) { CLV.id = null; $("#clpane").innerHTML = ""; clWakeSync(); return; }
+  if (CLV.mode === "history") {
+    const [runs, series] = await Promise.all([
+      fetch(`/api/checklist/${c.id}/runs`), fetch(`/api/checklist/${c.id}/series`)]);
+    CLV.runs = runs.ok ? (await runs.json()).runs : null;
+    CLV.series = series.ok ? await series.json() : [];
+  }
+  renderClPane();
+}
+
+function renderClPane() {
+  const c = clOne(CLV.id), host = $("#clpane");
+  clWakeSync();
+  if (!c || !CLV.mode) { host.innerHTML = ""; return; }
+  const title = { edit: "edit", run: c.kind === "packing" ? "pack" : "run",
+                  history: "history" }[CLV.mode];
+  /* A run is headed as the Owner heads one in his notes: the checklist and
+     the day of the diving it is for. */
+  const name = CLV.mode === "run" ? `<span id="clrunhead">${esc(clRunHead(c))}</span>` : esc(c.name);
+  host.innerHTML = `<div class="clhead"><h3>${name} <span class="faint">— ${title}</span></h3>
+      <button data-clclose="1">Close</button></div>`
+    + (CLV.mode === "edit" ? clEditorHtml(c) : CLV.mode === "run" ? clRunHtml(c)
+       : clHistoryHtml(c));
+}
+
+/* Steps under their headings: the section, and under it the group ("Electronics
+   / Batteries"), each drawn where it changes from the step before. Steps
+   with no section after some with one get a bare rule, so they do not read
+   as belonging to the section above. The group is what tells two steps of
+   the same name apart, so everywhere a step is listed it is listed under it. */
+function clSteps(items, each) {
+  let last = null, lastGroup = "";
+  return items.map((item, n) => {
+    const section = item.section || "", group = item.grp || "";
+    const fresh = section !== last;
+    let head = !fresh || (n === 0 && !section) ? "" : `<h4 class="clsec">${esc(section)}</h4>`;
+    if (group && (fresh || group !== lastGroup)) head += `<h5 class="clgrp">${esc(group)}</h5>`;
+    last = section; lastGroup = group;
+    return head + each(item, n);
+  }).join("");
+}
+
+const clRange = i => i.low != null && i.high != null ? `${i.low}–${i.high}`
+  : i.low != null ? `at least ${i.low}` : i.high != null ? `at most ${i.high}` : "";
+
+/* ---- running one --------------------------------------------------------
+
+   The draft is the whole of a run so far: {uuid, started_local, dive_date,
+   values: {item id: {ticked} or {value}}, note}. It is read from and written to
+   localStorage on every tap rather than held in a variable, so what is on
+   the screen and what a reload would bring back cannot differ. */
+const clKey = c => `divelog-checklist-${c.kind === "packing" ? "ticks" : "run"}-${c.id}`;
+
+function clDraft(c) {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(clKey(c)) || "null"); } catch (e) {}
+  return draft && typeof draft === "object" && draft.values ? draft : { values: {} };
+}
+
+function clDraftSave(c, draft) {
+  /* The Dive Date offered on a fresh run is today; the first thing kept
+     fixes it, so a run picked up again tomorrow has not moved a day. */
+  if (!("dive_date" in draft)) draft.dive_date = clToday();
+  if (c.kind === "recorded") {
+    if (!draft.uuid) draft.uuid = clUuid();
+    if (!draft.started_local) draft.started_local = clNow();
+  }
+  try { localStorage.setItem(clKey(c), JSON.stringify(draft)); }
+  catch (e) { clRunError("This device would not keep the tick: " + e.message); }
+}
+
+function clDraftClear(c) {
+  try { localStorage.removeItem(clKey(c)); }
+  catch (e) { try { localStorage.setItem(clKey(c), "null"); } catch (e2) {} }
+}
+
+/* ---- the Dive Date --------------------------------------------------------
+
+   The day of the diving a run is for, which is not always the day it is
+   done: long-term preparation is finished days ahead. It starts as today, on
+   this device's own calendar, can be changed at any point in the run and can
+   be cleared. It is kept in the draft with everything else -- a packing
+   list's beside its ticks, where Reset clears it and from where it is never
+   sent. On a saved run it is what puts the run on its dives: every dive that
+   started on that day, unless the run has been pinned to one of them. */
+function clToday() { return clNow().slice(0, 10); }
+const clIsDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const clDraftDate = draft => "dive_date" in draft ? (clIsDay(draft.dive_date) ? draft.dive_date : "")
+  : clToday();
+const clRunHead = c => { const day = clDraftDate(clDraft(c)); return c.name + (day ? " · " + day : ""); };
+
+function clDateHtml(c, draft) {
+  return `<label class="cldate"><b>Dive date</b>
+      <input type="date" id="clrundate" data-cldate="1" value="${esc(clDraftDate(draft))}"
+        aria-label="dive date">
+      <span class="faint">${c.kind === "packing"
+        ? "Kept on this device with the ticks. Reset clears it."
+        : "The day of the diving this is for. It can be changed now or later, or left blank."}</span></label>`;
+}
+
+/* The box changed: into the draft, and the heading with it. Nothing else is
+   redrawn. A browser hands over "" for a date that is cleared or half typed. */
+function clDateSet(value) {
+  const c = clOne(CLV.id);
+  if (!c || CLV.mode !== "run") return;
+  const draft = clDraft(c);
+  draft.dive_date = clIsDay(value) ? value : null;
+  clDraftSave(c, draft);
+  $("#clrunhead").textContent = clRunHead(c);
+}
+
+function clUuid() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  const hex = n => Array.from({ length: n },
+    () => Math.floor(Math.random() * 16).toString(16)).join("");
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${Date.now().toString(16).padStart(12, "0").slice(-12)}`;
+}
+
+/* This device's own wall clock, spelled as a dive's start is, and its offset
+   beside it -- which is what lets the laptop compare the two as instants
+   when the dive's zone is known too. */
+function clNow() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} `
+       + `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function clOffset() {
+  const minutes = -new Date().getTimezoneOffset();
+  return minutes % 15 ? null : minutes * 60;
+}
+/* What kind of device, never whose: this goes into the record. On the
+   phone's copy the Owner can give it a short name of his own, once, kept on
+   the device ("on this device" below). */
+const CL_DEVICE_KEY = "divelog-device-label";
+function clDevice() {
+  let named = null;
+  try { named = localStorage.getItem(CL_DEVICE_KEY); } catch (e) {}
+  if (named && String(named).trim()) return String(named).trim().slice(0, 40);
+  const ua = navigator.userAgent || "";
+  return /iPhone/.test(ua) ? "iPhone"
+    : /iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad"
+    : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac"
+    : /Windows/.test(ua) ? "Windows" : "browser";
+}
+
+const clFilled = v => v != null && String(v).trim() !== "";
+const clNa = v => !!(v && v.na);
+const clDone = (item, v) => clNa(v) ? false
+  : item.input_type === "tick" ? !!(v && v.ticked) : !!v && clFilled(v.value);
+function clOut(item, value) {
+  const n = Number(value);
+  if (!clFilled(value) || !isFinite(n)) return false;
+  return (item.low != null && n < item.low) || (item.high != null && n > item.high);
+}
+const clFlag = (item, value) => !clFilled(value) ? ""
+  : !isFinite(Number(value)) ? "not a number"
+  : clOut(item, value) ? `outside ${clRange(item)}${item.unit ? " " + item.unit : ""} — check it` : "";
+
+function clProgress(c, draft) {
+  const done = c.items.filter(i => clDone(i, draft.values[i.id])).length;
+  const na = c.items.filter(i => clNa(draft.values[i.id])).length;
+  return `${done} of ${c.items.length - na} done` + (na ? ` · ${na} n/a` : "");
+}
+
+function clRunHtml(c) {
+  const packing = c.kind === "packing", draft = clDraft(c);
+  /* N/A is an answer of its own on a recorded checklist, beside every step:
+     it is not asked about when finishing, and it is not a skip. A packing
+     list is ticks and nothing else. */
+  const step = item => {
+    const v = draft.values[item.id] || {}, na = clNa(v);
+    const range = clRange(item);
+    const said = `<span>${esc(item.text)}${
+      item.hint ? `<small class="clhint">${esc(item.hint)}</small>` : ""}${
+      range ? `<small class="faint">expected ${range}${item.unit ? " " + esc(item.unit) : ""}</small>` : ""}</span>`;
+    const notApplicable = packing ? "" : `<button class="clna${na ? " on" : ""}" data-clna="${item.id}"
+      aria-pressed="${na}" title="not applicable on this run">N/A</button>`;
+    if (item.input_type === "tick")
+      return `<label class="clstep${na ? " na" : ""}"><input type="checkbox" data-cltick="${item.id}"${
+        v.ticked ? " checked" : ""}${na ? " disabled" : ""}>${said}${notApplicable}</label>`;
+    /* Text is entered as fast as a number: one box in the row, no spelling
+       help changing "18/45" under the thumb, and Enter goes to the next. */
+    const number = item.input_type === "number";
+    return `<label class="clstep${na ? " na" : ""}">${said}
+      <span class="clin"><input ${number ? 'type="number" inputmode="decimal" step="any"'
+          : 'type="text" class="cltextin" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"'}
+        enterkeyhint="next" data-clval="${item.id}" value="${esc(v.value ?? "")}"
+        aria-label="${esc(item.text)}"${na ? " disabled" : ""}>${
+        item.unit ? " " + esc(item.unit) : ""}</span>${notApplicable}
+      <span class="clflag" id="clflag${item.id}">${number ? esc(clFlag(item, v.value)) : ""}</span></label>`;
+  };
+  return `${clDateHtml(c, draft)}
+    ${c.notes ? `<div class="clnotes">${esc(c.notes)}</div>` : ""}
+    <p class="count clprog" id="clprogress">${clProgress(c, draft)}</p>
+    ${clSteps(c.items, step)}
+    <div class="err" id="clrunerr"></div>
+    <div class="clfoot">${packing
+      ? `<button data-clreset="1">Reset</button>
+         <span class="faint">Ticks and the date are kept on this device only. Reset clears them for next time.</span>`
+      : `<textarea data-clnote="1" id="clrunnote" placeholder="note (optional)"
+           aria-label="note">${esc(draft.note || "")}</textarea>
+         <button data-clfinish="1" class="on">Finish and save</button>
+         <button data-clreset="1">Start again</button>
+         <span class="faint">${SNAPSHOT
+           ? "Kept on this device as you go. Finishing keeps the run here until it is sent to the laptop."
+           : "Kept on this device as you go; saved to the log when you finish."}</span>`
+    }</div>`;
+}
+
+function clRunError(message) { $("#clrunerr").textContent = message || ""; }
+
+/* A tick or a typed value: straight into the draft, and the two things on
+   screen that depend on it are touched up in place. The pane is not redrawn
+   -- that would take the box out from under the cursor mid-number. */
+function clEntered(itemId, entry) {
+  const c = clOne(CLV.id);
+  if (!c || CLV.mode !== "run") return;
+  const draft = clDraft(c), item = c.items.find(i => i.id === itemId);
+  if (!item) return;
+  draft.values[itemId] = entry;
+  clDraftSave(c, draft);
+  $("#clprogress").textContent = clProgress(c, draft);
+  if (item.input_type === "number") $("#clflag" + itemId).textContent = clFlag(item, entry.value);
+}
+
+/* N/A pressed: on, or off again. The row is redrawn -- its box is shut while
+   the step does not apply -- which is safe here because a button was pressed
+   and nothing is being typed. Whatever the step held is dropped: a step
+   cannot be both not applicable and 10.2. */
+function clNotApplicable(itemId) {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "recorded" || CLV.mode !== "run") return;
+  const draft = clDraft(c);
+  draft.values[itemId] = clNa(draft.values[itemId]) ? {} : { na: true };
+  clDraftSave(c, draft);
+  renderClPane();
+}
+
+function clNoteTyped(text) {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "recorded") return;
+  const draft = clDraft(c);
+  draft.note = text;
+  clDraftSave(c, draft);
+}
+
+function clReset() {
+  const c = clOne(CLV.id);
+  if (!c) return;
+  if (!confirm(c.kind === "packing" ? `Clear every tick on "${c.name}"?`
+      : `Start "${c.name}" again? What has been entered so far is cleared; nothing was saved to the log.`))
+    return;
+  clDraftClear(c);
+  renderClPane();
+}
+
+/* Finishing with steps not done asks first, and says which. Agreed to, they
+   go into the record as skipped -- a run says what was not done as plainly
+   as what was. A step marked N/A was answered, and is not asked about. An out-of-range number was flagged as it was typed and is
+   saved as typed. */
+async function clFinish() {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "recorded" || !CL_RUNS_HERE) return;
+  const draft = clDraft(c);
+  const undone = c.items.filter(i => !clDone(i, draft.values[i.id]) && !clNa(draft.values[i.id]));
+  const bad = c.items.find(i => i.input_type === "number" && clDone(i, draft.values[i.id])
+    && !isFinite(Number(draft.values[i.id].value)));
+  if (bad) { clRunError(`"${bad.text}" needs a number.`); return; }
+  if (!c.items.some(i => clDone(i, draft.values[i.id]))) { clRunError("Nothing has been done yet."); return; }
+  if (undone.length && !confirm(
+      `${clPlural(undone.length, "step")} not done:\n\n`
+      + undone.slice(0, 12).map(i => "• " + i.text).join("\n")
+      + (undone.length > 12 ? `\n… and ${undone.length - 12} more` : "")
+      + "\n\nFinish anyway? They will be recorded as skipped.")) return;
+  if (!draft.uuid) clDraftSave(c, draft);      /* the uuid outlives a failed save */
+  const answer = i => {
+    const v = draft.values[i.id] || {}, done = clDone(i, v);
+    return { na: clNa(v), done,
+             value: !done || i.input_type === "tick" ? null
+               : i.input_type === "number" ? Number(v.value) : String(v.value).trim() };
+  };
+  const head = {
+    uuid: draft.uuid, checklist_id: c.id, started_local: draft.started_local || null,
+    completed_local: clNow(), utc_offset_seconds: clOffset(), device: clDevice(),
+    dive_date: clDraftDate(draft) || null,
+    note: (draft.note || "").trim() || null };
+  if (SNAPSHOT) {
+    /* Nothing here can reach the log. The whole run -- every step with the
+       wording it was run against -- is kept on this device, to go to the
+       laptop in a file. */
+    const run = Object.assign(head, { checklist: c.name, sent_at: null, sent_file: null,
+      values: c.items.map(i => {
+        const a = answer(i);
+        return { item_id: i.id, label: i.text, section: i.section || null, group: i.grp || null,
+                 type: i.input_type, state: a.na ? "na" : a.done ? "done" : "skipped",
+                 value: a.value, unit: i.unit || null, series: i.series || null };
+      }) });
+    try { await clDevicePut(run); }
+    catch (e) { clRunError("This device would not keep the run: " + e.message
+      + " — nothing is lost; it is still here as you left it."); return; }
+    clDraftClear(c);
+    CLV.id = null; CLV.mode = null;
+    renderChecklists();
+    renderClPane();
+    CL_DEV.said = `"${c.name}" is kept on this device, waiting to be sent to the laptop.`;
+    await clDeviceLoad();
+    return;
+  }
+  const run = Object.assign(head, { source: "laptop",
+    values: c.items.map(i => {
+      const a = answer(i);
+      if (a.na) return { item_id: i.id, na: true };
+      if (i.input_type === "tick") return { item_id: i.id, ticked: a.done, skipped: !a.done };
+      return { item_id: i.id, skipped: !a.done, value: a.value };
+    }) });
+  try { await post("/api/edit/checklist/run/save", { run }); }
+  catch (e) { clRunError(e.message + " — nothing is lost; it is still on this device."); return; }
+  clDraftClear(c);
+  CLV.mode = "history";
+  await loadChecklists();
+}
+
+/* ---- editing one -------------------------------------------------------- */
+
+function clItemSummary(item) {
+  const bits = [item.hint, item.input_type === "tick" ? "" : CL_TYPES[item.input_type].toLowerCase(),
+                item.unit, clRange(item),
+                item.series ? `charted as “${item.series}”` : ""].filter(Boolean);
+  if (!bits.length) return "";
+  return ` <small class="faint">${esc(bits.join(" · "))}</small>`;
+}
+
+function clEditorHtml(c) {
+  const editing = c.items.find(i => i.id === CLV.edit) || null;
+  const last = c.items[c.items.length - 1];
+  /* A new step starts under the headings of the last one: steps are added
+     in runs, a group at a time. */
+  const f = editing || { section: last ? last.section : "", grp: last ? last.grp : "",
+                         input_type: "tick" };
+  const val = v => esc(v ?? "");
+  /* What has been typed into the notes and not saved yet, if anything: adding
+     or changing a step redraws this pane, and must not take it back to what
+     was last saved. */
+  const notes = CLV.notes ?? (c.notes || "");
+  const rows = clSteps(c.items, (item, n) => `<div class="clrow${
+      item.id === CLV.edit ? " sel" : ""}"><span class="cltext">${esc(item.text)}${clItemSummary(item)}</span>
+    <span class="clacts"><button data-clup="${item.id}" title="move up"${n ? "" : " disabled"}>▲</button>
+      <button data-cldown="${item.id}" title="move down"${n < c.items.length - 1 ? "" : " disabled"}>▼</button>
+      <button data-clitemedit="${item.id}">Edit</button>
+      <button data-clretire="${item.id}">Retire</button></span></div>`);
+  const recorded = c.kind === "recorded";
+  return `<div class="addrow"><button data-clrename="${c.id}">Rename</button></div>
+    <h4 class="clsec">Notes shown at the top when it is run</h4>
+    <textarea id="clf_notes" class="clnotesin" rows="4" aria-label="notes" data-clnotesin="1"
+      placeholder="standing notes: what it is for, dates that change rarely">${esc(notes)}</textarea>
+    <div class="addrow"><button data-clnotes="${c.id}">Save notes</button>${
+      notes !== (c.notes || "") ? `<span class="faint">Notes changed and not saved yet.</span>` : ""}</div>
+    ${rows || `<p class="faint">No steps yet.</p>`}
+    <h4 class="clsec">${editing ? "Change this step" : "Add a step"}</h4>
+    <div class="addrow clform">
+      <input id="clf_text" placeholder="what to do or check" aria-label="step" value="${val(f.text)}">
+      <input id="clf_hint" placeholder="hint: the standard to meet (optional)" aria-label="hint"
+        value="${val(f.hint)}">
+      <input id="clf_section" placeholder="section heading (optional)" aria-label="section"
+        value="${val(f.section)}">
+      <input id="clf_grp" placeholder="group under it, e.g. Electronics / Batteries (optional)"
+        aria-label="group" value="${val(f.grp)}">
+      ${recorded ? `<select id="clf_type" aria-label="type">${Object.keys(CL_TYPES).map(t =>
+          `<option value="${t}"${t === f.input_type ? " selected" : ""}>${CL_TYPES[t]}</option>`).join("")}</select>
+        <input id="clf_unit" placeholder="unit" aria-label="unit" size="5" value="${val(f.unit)}">
+        <input id="clf_low" type="number" step="any" placeholder="low" aria-label="expected low" value="${val(f.low)}">
+        <input id="clf_high" type="number" step="any" placeholder="high" aria-label="expected high" value="${val(f.high)}">
+        <input id="clf_series" placeholder="series label, e.g. Cell 1 mV" aria-label="series label"
+          value="${val(f.series)}">` : ""}
+      <button data-clitemsave="1">${editing ? "Save step" : "Add step"}</button>
+      ${editing ? `<button data-clitemcancel="1">Cancel</button>` : ""}</div>
+    <p class="faint">${recorded ? "Unit, expected range and series label are for number steps. A step with a "
+        + "series label is charted across runs. " : ""}Rewording a step does not change runs already
+      saved: they keep the wording they were run against. A retired step can be put back.</p>
+    ${c.retired_items.length ? `<h4 class="clsec">Retired steps</h4>` + c.retired_items.map(item =>
+      `<div class="clrow"><span class="cltext faint">${esc(item.text)}${clItemSummary(item)}</span>
+        <span class="clacts"><button data-clitemrestore="${item.id}">Restore</button></span></div>`).join("") : ""}`;
+}
+
+async function clWrite(path, body) {
+  try { await post(path, body); }
+  catch (e) { clError(e.message); return false; }
+  clError("");
+  await loadChecklists();
+  return true;
+}
+
+async function clCreate() {
+  const name = ($("#clnewname").value || "").trim();
+  if (!name) { clError("Give the new checklist a name."); return; }
+  let made;
+  try { made = await post("/api/edit/checklist/create", { name, kind: $("#clnewkind").value || "recorded" }); }
+  catch (e) { clError(e.message); return; }
+  $("#clnewname").value = "";
+  CLV.id = made.id; CLV.mode = "edit"; CLV.edit = null;
+  if (clTab === "hidden") clTab = "shown";
+  await loadChecklists();
+}
+
+async function clItemSave() {
+  const c = clOne(CLV.id);
+  if (!c) return;
+  const read = id => { const el = $(id); return el ? String(el.value || "").trim() : ""; };
+  const type = c.kind === "recorded" ? read("#clf_type") || "tick" : "tick";
+  const number = type === "number";
+  const fields = { text: read("#clf_text"), hint: read("#clf_hint") || null,
+    section: read("#clf_section") || null, grp: read("#clf_grp") || null,
+    input_type: type, unit: number ? read("#clf_unit") || null : null,
+    low: number ? read("#clf_low") || null : null, high: number ? read("#clf_high") || null : null,
+    series: number ? read("#clf_series") || null : null };
+  if (!fields.text) { clError("Say what the step is."); return; }
+  const done = CLV.edit != null
+    ? await clWrite("/api/edit/checklist/item/edit", { id: CLV.edit, fields })
+    : await clWrite("/api/edit/checklist/item/add", { checklist_id: c.id, fields });
+  if (done && CLV.edit != null) { CLV.edit = null; renderClPane(); }
+}
+
+function clMove(itemId, by) {
+  const c = clOne(CLV.id);
+  if (!c) return;
+  const ids = c.items.map(i => i.id), at = ids.indexOf(itemId), to = at + by;
+  if (at < 0 || to < 0 || to >= ids.length) return;
+  [ids[at], ids[to]] = [ids[to], ids[at]];
+  return clWrite("/api/edit/checklist/item/reorder", { checklist_id: c.id, ids });
+}
+
+/* ---- history and trends -------------------------------------------------- */
+
+function clValueShown(v) {
+  if (v.na) return `<span class="clskip">n/a</span>`;
+  if (v.skipped) return `<span class="clskip">skipped</span>`;
+  if (v.input_type === "tick") return "✓";
+  return `${esc(v.value)}${v.unit ? " " + esc(v.unit) : ""}${
+    v.out_of_range ? ` <span class="clout">outside range</span>` : ""}`;
+}
+
+/* A run's values as table rows under their headings; `shown` draws the cell. */
+function clValueRows(values, shown) {
+  return clSteps(values, v => `<tr><td>${esc(v.label)}</td><td>${shown(v)}</td></tr>`)
+    .replace(/<h4 class="clsec">(.*?)<\/h4>/g, `<tr><th colspan="2" class="clsec">$1</th></tr>`)
+    .replace(/<h5 class="clgrp">(.*?)<\/h5>/g, `<tr><th colspan="2" class="clgrp">$1</th></tr>`);
+}
+
+const clDiveSaid = d => `dive ${d.dive_number != null ? "#" + d.dive_number : d.id} · ${
+  clWhen(d.started_local)}${d.site ? " · " + esc(d.site) : ""}`;
+
+/* The dives a run could be pinned to, for picking by hand: those within a
+   week of the day it was for, or failing that the newest, nearest first. */
+function clNearDives(run) {
+  const at = Date.parse(clIsDay(run.dive_date) ? run.dive_date + "T12:00:00"
+    : String(run.completed_local).replace(" ", "T"));
+  const gap = d => Math.abs(Date.parse(String(d.started_local || "").replace(" ", "T")) - at);
+  const near = DIVES.filter(d => gap(d) <= 7 * 86400e3).sort((a, b) => gap(a) - gap(b));
+  return near.length ? near : DIVES.slice().sort((a, b) =>
+    String(b.started_local).localeCompare(String(a.started_local))).slice(0, 20);
+}
+
+/* Where a run shows. The log works it out each time it is asked (`dives`)
+   and stores none of it: pinned to a dive by hand, the run is on that dive
+   only; otherwise it is on every dive that started on its Dive Date, which
+   may be none yet -- a dive logged later takes it up by itself. Pinning and
+   unpinning are the Owner's, a button each, and nothing here does either
+   for him. */
+function clRunDive(run) {
+  const link = d => `<button class="link" data-cldive="${d.id}">${clDiveSaid(d)}</button>`;
+  const dives = run.dives || (run.dive ? [run.dive] : []);
+  if (run.dive) {
+    const whole = dives.find(d => d.id !== run.dive.id);
+    return `<div class="cldive">Pinned to ${link(run.dive)}${
+      run.dive.hidden ? ` <span class="faint">(a hidden dive)</span>` : ""}${
+      whole ? ` <span class="faint">and shown on</span> ${link(whole)}` : ""}
+      <span class="faint">· on no other dive</span>${
+      WRITABLE && !run.removed_at ? ` <button data-cldetach="${run.id}">Unpin</button>` : ""}</div>`;
+  }
+  if (run.removed_at) return "";
+  const said = dives.length ? `On ${dives.map(link).join(", ")}`
+    : run.dive_date ? "No dives logged for this date yet." : "Not linked to a dive: it has no dive date.";
+  const pick = !WRITABLE ? "" : `<span class="clpick"><select id="clpick${run.id}" aria-label="pin to one dive">
+      <option value="">${dives.length > 1 ? "or pin to one dive only…" : "pin to a dive…"}</option>${
+      clNearDives(run).map(d => `<option value="${d.id}">${clDiveSaid(d)}</option>`).join("")}</select>
+      <button data-clattachpick="${run.id}">Pin</button></span>`;
+  return `<div class="cldive">${said} ${pick}</div>`;
+}
+
+function clRunCard(run) {
+  const fix = !WRITABLE || run.removed_at;
+  const took = run.started_local && run.completed_local
+    ? Math.round((Date.parse(run.completed_local.replace(" ", "T"))
+                - Date.parse(run.started_local.replace(" ", "T"))) / 60000) : null;
+  const values = clValueRows(run.values, v => fix ? clValueShown(v)
+      : `<button class="link" data-clfix="${run.id}" data-item="${v.item_id}"
+           title="correct this value">${clValueShown(v)}</button>`);
+  const skipped = run.values.filter(v => v.skipped).length;
+  /* Headed by the day it was for. On the laptop that day is a box: changing
+     it is logged with the date it replaced, and blank clears it. */
+  const day = fix ? "" : `<label class="cldate">Dive date
+      <input type="date" data-clrunday="${run.id}" value="${esc(run.dive_date || "")}"
+        aria-label="dive date"></label>`;
+  return `<div class="clrun${run.removed_at ? " removed" : ""}">
+    <div><b>${run.dive_date ? esc(run.dive_date) : "No dive date"}</b> <span class="faint">· completed ${
+      clWhen(run.completed_local)} · ${esc(run.device || run.source)}${
+      took != null && took >= 0 ? ` · ${took} min` : ""}${
+      skipped ? ` · ${clPlural(skipped, "step")} skipped` : ""}</span>${
+      run.removed_at ? ` <span class="chip">hidden${
+        run.removed_reason ? " · " + esc(run.removed_reason) : ""}</span>` : ""}</div>
+    ${day}${clRunDive(run)}
+    <table class="clvals"><tbody>${values}</tbody></table>
+    ${run.note ? `<p class="clnote">Note: ${esc(run.note)}</p>` : ""}
+    ${!WRITABLE ? "" : `<div class="addrow">${run.removed_at
+      ? `<button data-clrunrestore="${run.id}">Restore this run</button>`
+      : `<button data-clrunnote="${run.id}">${run.note ? "Change the note" : "Add a note"}</button>
+         <button data-clrunhide="${run.id}">Hide this run</button>`}</div>`}</div>`;
+}
+
+function clHistoryHtml(c) {
+  if (CLV.runs === null)
+    return `<p class="hidden-note">${SNAPSHOT ? "Load a newer snapshot to see this history."
+      : "The history could not be read."}</p>`;
+  const hidden = CLV.runs.filter(r => r.removed_at).length;
+  const runs = CLV.runs.filter(r => CLV.hiddenRuns || !r.removed_at);
+  return `${clTrendHtml(CLV.series)}
+    <div class="filters" style="margin-top:14px"><span style="${CL_HEAD}">Runs</span>
+      ${hidden ? `<button data-clrunsall="1"${CLV.hiddenRuns ? ' class="on"' : ""}>${
+        CLV.hiddenRuns ? "Hide" : "Show"} hidden (${hidden})</button>` : ""}
+      <span class="count">${clPlural(CLV.runs.length - hidden, "run")}</span></div>
+    ${runs.map(clRunCard).join("") || `<p class="faint">No runs saved yet.</p>`}
+    <p class="faint">Runs are in order of Dive Date, newest first; one with no dive date is placed
+      by the day it was completed. A run shows on every dive of its Dive Date unless it is pinned
+      to one.</p>
+    ${WRITABLE ? `<p class="faint">Press a value to correct it; the correction is logged with what it
+      replaced. A hidden run leaves the trends and can be restored.</p>` : ""}`;
+}
+
+/* One chart per unit, a line per series: three cells in millivolts share an
+   axis, a pressure in bar does not belong on it. Runs are spaced evenly, in
+   order, oldest on the left -- they are made at irregular intervals and what
+   is being read is the drift from one run to the next. The order is the
+   log's: by the day each run was for (`on`: its Dive Date, or the day it was
+   completed where it has none), then by when it was completed. The colours are the
+   profile's channel set, in its fixed order; past four, the line is dashed
+   as well. A reading outside the range it was run against is ringed.
+
+   Each reading answers a mouse or a finger the way the other charts do,
+   through scrub() -- bound once on the pane, which outlives every redraw.
+   Under each dot is a clear one several times its size: a 3px mark is not
+   something a thumb can find. */
+const CL_COLOURS = ["var(--series)", "var(--ch-temp)", "var(--ch-ppo2)", "var(--ch-cns)"];
+const clOn = p => p.on || String(p.at).slice(0, 10);
+const clStamp = p => clOn(p) + "|" + p.at + "|" + p.run_id;
+const clPointDay = p => p.dive_date ? "dive date " + p.dive_date : "completed " + clWhen(p.at);
+
+function clTrendHtml(series) {
+  series = (series || []).filter(s => s.points.length);
+  if (!series.length) return "";
+  const units = [...new Set(series.map(s => s.unit || ""))];
+  /* The table: a row per run, oldest first, a column per series. */
+  const runs = new Map();
+  for (const s of series) for (const p of s.points) {
+    if (!runs.has(p.run_id)) runs.set(p.run_id, { stamp: clStamp(p), said: clPointDay(p), cells: {} });
+    runs.get(p.run_id).cells[s.series] = p;
+  }
+  const rows = [...runs.values()].sort((a, b) => a.stamp.localeCompare(b.stamp));
+  const table = `<div class="tablewrap"><table class="cltable"><thead><tr><th>Run</th>${
+      series.map(s => `<th class="num">${esc(s.series)}</th>`).join("")}</tr></thead><tbody>${
+      rows.map(r => `<tr><td>${esc(r.said)}</td>${series.map(s => {
+        const p = r.cells[s.series];
+        return `<td class="num${p && p.out_of_range ? " clout" : ""}">${p ? esc(p.value) : "—"}</td>`;
+      }).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="cltrend"><span style="${CL_HEAD}">Trends</span>${
+    units.map(u => clTrendSvg(series.filter(s => (s.unit || "") === u), u)).join("")}${table}</div>`;
+}
+
+function clTrendSvg(group, unit) {
+  const k = textScale(), W = 1100, H = Math.round(200 + 30 * k);
+  const L = 46 * k, R = 14 * k, T = 10 * k, B = 22 * k;
+  const stamps = [...new Set(group.flatMap(s => s.points.map(clStamp)))].sort();
+  const banded = group.every(s => s.low === group[0].low && s.high === group[0].high);
+  const low = banded ? group[0].low : null, high = banded ? group[0].high : null;
+  const all = group.flatMap(s => s.points.map(p => p.value))
+    .concat([low, high].filter(v => v != null));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const x = i => stamps.length < 2 ? (L + W - R) / 2 : L + (W - L - R) * i / (stamps.length - 1);
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const fmt = v => Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1);
+  let g = "";
+  if (low != null && high != null)
+    g += `<rect x="${L}" y="${y(high)}" width="${W - L - R}" height="${y(low) - y(high)}"
+            fill="var(--series-fill)"><title>expected ${low}–${high}${unit ? " " + esc(unit) : ""}</title></rect>`;
+  for (const v of [lo + pad, (lo + hi) / 2, hi - pad])
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width="1"/>
+          <text x="${L - 6 * k}" y="${y(v) + 4 * k}" text-anchor="end" font-size="${11 * k}"
+            fill="var(--ink-faint)">${fmt(v)}</text>`;
+  const day = s => s.slice(0, 10);
+  g += `<text x="${L}" y="${H - 5 * k}" font-size="${11 * k}" fill="var(--ink-faint)">${day(stamps[0])}</text>`;
+  if (stamps.length > 1)
+    g += `<text x="${W - R}" y="${H - 5 * k}" text-anchor="end" font-size="${11 * k}"
+            fill="var(--ink-faint)">${day(stamps[stamps.length - 1])}</text>`;
+  group.forEach((s, n) => {
+    const colour = CL_COLOURS[n % CL_COLOURS.length];
+    const at = p => [x(stamps.indexOf(clStamp(p))), y(p.value)];
+    const d = s.points.map((p, i) => (i ? "L" : "M") + at(p).map(v => v.toFixed(1)).join(" ")).join(" ");
+    g += `<path data-series="${esc(s.series)}" d="${d}" fill="none" stroke="${colour}" stroke-width="2"
+            stroke-linejoin="round"${n >= CL_COLOURS.length ? ' stroke-dasharray="6 4"' : ""}/>`;
+    for (const p of s.points) {
+      const [cx, cy] = at(p);
+      g += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(p.out_of_range ? 5 : 3.5) * Math.sqrt(k)}"
+              fill="${p.out_of_range ? "var(--surface-sunk)" : colour}"
+              stroke="${p.out_of_range ? "var(--accent-mark)" : "var(--surface-sunk)"}"
+              stroke-width="${p.out_of_range ? 2.5 : 1.5}"/>
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(13 * k).toFixed(1)}" fill="transparent"
+              data-cltip="${esc(s.series)}: ${esc(p.value)}${
+              unit ? " " + esc(unit) : ""} — ${esc(clPointDay(p))}${p.out_of_range ? " (outside range)" : ""}"/>`;
+    }
+  });
+  const legend = group.map((s, n) => `<span class="chip ch on"><i style="background:${
+    CL_COLOURS[n % CL_COLOURS.length]}"></i>${esc(s.series)}</span>`).join("");
+  return `<div class="chips">${legend}${unit ? `<span class="faint" style="font-size:12px">${esc(unit)}</span>` : ""}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(group.map(s => s.series).join(", "))} across runs">${g}</svg>`;
+}
+
+function clTrendRead(ev) {
+  const dot = ev.target && ev.target.closest ? ev.target.closest("circle[data-cltip]") : null;
+  if (!dot || !dot.dataset || !dot.dataset.cltip) { hideTip(); return; }
+  const [what, when] = dot.dataset.cltip.split(" — ");
+  showTip(`<b>${esc(what)}</b><br>${esc(when || "")}`, ev);
+}
+
+/* Anything that changes a saved run can change what a dive shows of it, so
+   the open dive's block is read again along with the tab. */
+async function clRunWrite(path, body) {
+  if (!(await clWrite(path, body))) return false;
+  if (DETAIL) {
+    const now = await (await fetch("/api/dive/" + DETAIL.id)).json();
+    DETAIL.checklists = now.checklists;
+    renderDiveChecklists();
+  }
+  return true;
+}
+
+function clFix(runId, itemId) {
+  const run = (CLV.runs || []).find(r => r.id === runId);
+  const v = run && run.values.find(x => x.item_id === itemId);
+  if (!v) return;
+  /* One box for all three answers. "n/a" typed is the state, not a value:
+     a step that did not apply is not a step whose answer was the text N/A. */
+  const tick = v.input_type === "tick";
+  const was = v.na ? "n/a" : v.skipped ? (tick ? "skipped" : "") : tick ? "ticked" : String(v.value ?? "");
+  const said = prompt(`Correct "${v.grp ? v.grp + " › " : ""}${v.label}"${v.unit ? " (" + v.unit + ")" : ""}.\n\n`
+    + (tick ? "Type ticked, skipped or n/a." : "Blank makes it a skipped step; n/a makes it not applicable.")
+    + " The change is logged with what it replaced.", was);
+  if (said === null) return;
+  const word = said.trim().toLowerCase();
+  const body = { run_id: runId, item_id: itemId };
+  if (word === "n/a" || word === "na") body.na = true;
+  else if (!tick) body.value = said;
+  else if (["ticked", "tick", "done", "yes", "✓"].includes(word)) body.value = true;
+  else if (["skipped", "skip", "no", ""].includes(word)) body.value = false;
+  else { clError("A tick is ticked, skipped or n/a."); return; }
+  return clRunWrite("/api/edit/checklist/run/value", body);
+}
+
+/* ---- from the phone, on the laptop -----------------------------------------
+
+   Runs made on the phone's copy arrive as files in iCloud Drive › Divelog
+   (src/import_checklists.py, which is also what both routes here run). The
+   tab says how many are waiting and takes them in when asked: looking is a
+   GET that writes nothing, importing is a POST. The page never names a
+   folder or a file. */
+let CL_IN = null;
+
+async function clLoadIncoming() {
+  let found = null;
+  try {
+    const response = await fetch("/api/checklists/incoming");
+    found = response.ok ? await response.json() : null;
+  } catch (e) {}
+  renderClIncoming(found);
+}
+
+function renderClIncoming(found, done) {
+  CL_IN = found;
+  const host = $("#clincoming");
+  if (!found) { host.innerHTML = ""; return; }
+  if (!found.exists) {
+    host.innerHTML = `<p class="faint">Runs sent from the phone are looked for in ${
+      esc(found.folder)}, which is not on this Mac.</p>`;
+    return;
+  }
+  const files = found.files.filter(f => !f.refused && f.new.length).length;
+  const refused = found.files.filter(f => f.refused);
+  /* A run the log already holds, sent again with its Dive Date changed on
+     the phone. The first copy is the record; this only says so. One line a
+     run, whichever file says it last. */
+  const differs = [...new Map(found.files.flatMap(f => f.held || [])
+    .filter(r => r.date_differs).map(r => [r.uuid, r])).values()];
+  host.innerHTML = (done ? `<p class="sub">${esc(done)}</p>` : "")
+    + (found.new && !found.committed ? `<div class="clwait"><b>${clPlural(found.new, "run")} waiting from the phone</b>
+        <span class="faint">in ${clPlural(files, "file")}</span>
+        <button data-climport="1" class="on">Import</button></div>
+      <ul>${found.files.flatMap(f => f.new).map(r =>
+        `<li>${esc(r.checklist)} · ${clWhen(r.completed_local)}</li>`).join("")}</ul>` : "")
+    + (refused.length ? `<p class="err">Not imported, and nothing taken from ${
+        refused.length === 1 ? "it" : "them"}:</p><ul>${refused.map(f =>
+        `<li><b>${esc(f.file)}</b> — ${esc(f.refused)}</li>`).join("")}</ul>` : "")
+    + (differs.length ? `<p class="faint">Already in the log with another dive date than the phone's
+        file gives. The log's is kept; change it in the run's history if the file is right:</p><ul>${
+        differs.map(r => `<li>${esc(r.checklist)} · ${clWhen(r.completed_local)} — the file says ${
+          esc(r.date_differs.file || "none")}, the log ${esc(r.date_differs.log || "none")}</li>`).join("")}</ul>` : "")
+    + (found.not_downloaded ? `<p class="faint">${clPlural(found.not_downloaded, "more file")} listed by
+        iCloud but not downloaded to this Mac yet.</p>` : "");
+}
+
+async function clImport() {
+  let result;
+  try { result = await post("/api/edit/checklist/import", {}); }
+  catch (e) { clError(e.message); return; }
+  await loadChecklists();
+  /* loadChecklists looked again: what it found waiting now (nothing, unless
+     a file was refused) is shown under what the import said it did. */
+  renderClIncoming(CL_IN || result, `${clPlural(result.new, "run")} imported from the phone`
+    + (result.held ? `; ${result.held} already in the log` : "")
+    + ". The files are left in the folder; delete them there when you like.");
+}
+
+/* ---- on this device (the phone's snapshot copy) ---------------------------
+
+   A recorded run finished on the phone cannot be written to the log: there
+   is no server. It is kept here, whole, until the laptop has it.
+
+   Where: IndexedDB, in a database of its own (DEV_DB), one record per run
+   under its uuid. Not in the snapshot's database -- "Load newer" clears that
+   store and writes the new snapshot in its place (snapReplace), and a run
+   that has not reached the laptop must outlive every snapshot. If IndexedDB
+   will not take a run, it goes into localStorage instead, and is read from
+   both; a run is only ever reported lost if neither would keep it. The work
+   in progress and the device's name are in localStorage, as on the laptop.
+
+   A run here is in one of three states:
+     waiting to send   in no file yet;
+     sent              written into a file -- which says the file was made,
+                       not that it arrived;
+     on the laptop     its uuid is among those the loaded snapshot says the
+                       log holds (/api/checklists/held).
+   Nothing is ever removed from here except by "Clear runs already on the
+   laptop", which asks first and touches only the third kind.
+
+   CL_DEV.runs is read when the tab is opened and kept in step after, so
+   that "Send to laptop" can build its file and open the share sheet without
+   waiting on anything: iOS only opens one in direct answer to a tap. */
+const DEV_DB = "divelog-device", DEV_STORE = "runs", DEV_FALLBACK = "divelog-checklist-done";
+const CL_FILE_FORMAT = "divelog-checklist-runs", CL_FILE_VERSION = 1;
+const CL_STATES = { waiting: "waiting to send", sent: "sent", laptop: "on the laptop" };
+const CL_DEV = { runs: [], held: null, open: null, said: "" };
+let DEV_OPEN = null;
+
+function devDb() {
+  if (!DEV_OPEN) DEV_OPEN = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DEV_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(DEV_STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("this device's storage would not open"));
+  });
+  /* A failure is not remembered: the next tap tries again. */
+  DEV_OPEN.catch(() => { DEV_OPEN = null; });
+  return DEV_OPEN;
+}
+
+/* One transaction on the run store. A read answers with its request; a write
+   answers only once the transaction has completed, which is when it is kept. */
+async function devTx(mode, work) {
+  const db = await devDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DEV_STORE, mode);
+    const request = work(tx.objectStore(DEV_STORE));
+    if (mode === "readonly") request.onsuccess = () => resolve(request.result);
+    else tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("this device's storage refused"));
+    tx.onabort = () => reject(tx.error || new Error("this device's storage gave up"));
+  });
+}
+
+function devFallback() {
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(DEV_FALLBACK) || "[]"); } catch (e) {}
+  return Array.isArray(kept) ? kept.filter(r => r && r.uuid) : [];
+}
+function devFallbackSet(runs) {
+  if (runs.length) localStorage.setItem(DEV_FALLBACK, JSON.stringify(runs));
+  else if (devFallback().length) localStorage.setItem(DEV_FALLBACK, "[]");
+}
+
+async function clDeviceRuns() {
+  let runs = [];
+  try { runs = (await devTx("readonly", store => store.getAll())) || []; } catch (e) {}
+  const have = new Set(runs.map(r => r.uuid));
+  return runs.concat(devFallback().filter(r => !have.has(r.uuid)))
+    .sort((a, b) => String(b.completed_local).localeCompare(String(a.completed_local)));
+}
+
+/* Keep one run. Throws only if neither store would have it. */
+async function clDevicePut(run) {
+  try { await devTx("readwrite", store => { store.put(run, run.uuid); }); }
+  catch (e) {
+    devFallbackSet(devFallback().filter(r => r.uuid !== run.uuid).concat([run]));
+    return;
+  }
+  try { devFallbackSet(devFallback().filter(r => r.uuid !== run.uuid)); } catch (e) {}
+}
+
+async function clDeviceDrop(uuids) {
+  try { await devTx("readwrite", store => { uuids.forEach(u => store.delete(u)); }); } catch (e) {}
+  try { devFallbackSet(devFallback().filter(r => !uuids.includes(r.uuid))); } catch (e) {}
+}
+
+const clRunState = run => CL_DEV.held && CL_DEV.held.has(run.uuid) ? "laptop"
+  : run.sent_at ? "sent" : "waiting";
+
+async function clDeviceLoad() {
+  CL_DEV.runs = await clDeviceRuns();
+  CL_DEV.held = null;
+  try {
+    const response = await fetch("/api/checklists/held");
+    if (response.ok) CL_DEV.held = new Set((await response.json()).uuids || []);
+  } catch (e) {}
+  renderClDevice();
+}
+
+function clDeviceSay(message) { CL_DEV.said = message || ""; renderClDevice(); }
+
+function clDeviceCard(run) {
+  const state = clRunState(run), open = CL_DEV.open === run.uuid;
+  const skipped = run.values.filter(v => v.state === "skipped").length;
+  const shown = v => clValueShown({ input_type: v.type, na: v.state === "na",
+    skipped: v.state === "skipped", value: v.value, unit: v.unit });
+  /* The Dive Date can be put right here for as long as the laptop is not
+     known to have the run; after that it is the laptop's to change. */
+  const day = state === "laptop" ? "" : `<label class="cldate">Dive date
+      <input type="date" data-cldevdate="${esc(run.uuid)}" value="${esc(run.dive_date || "")}"
+        aria-label="dive date"></label>`;
+  return `<div class="clrun"><div><b>${esc(run.checklist)}${run.dive_date ? " · " + esc(run.dive_date) : ""}</b>
+      <span class="faint">· completed ${clWhen(run.completed_local)} · ${esc(run.device || "")}${
+        skipped ? ` · ${clPlural(skipped, "step")} skipped` : ""}</span>
+      <span class="chip clstate ${state}">${CL_STATES[state]}</span>
+      <button data-cldevshow="${esc(run.uuid)}">${open ? "Hide" : "Show"}</button></div>
+    ${day}
+    ${state === "sent" ? `<div class="faint">In ${esc(run.sent_file || "a file")}, made ${
+      clWhen(run.sent_at)}. It shows as on the laptop once it has been imported there and a newer
+      snapshot loaded here.</div>` : ""}
+    ${open ? `<table class="clvals"><tbody>${clValueRows(
+        run.values.map(v => Object.assign({ grp: v.group }, v)), shown)}</tbody></table>
+      ${run.note ? `<p class="clnote">Note: ${esc(run.note)}</p>` : ""}` : ""}</div>`;
+}
+
+function renderClDevice() {
+  const host = $("#cldevice");
+  if (!SNAPSHOT) { host.innerHTML = ""; return; }
+  const runs = CL_DEV.runs;
+  const count = state => runs.filter(r => clRunState(r) === state).length;
+  const unsent = runs.length - count("laptop");
+  host.innerHTML = `<h4 class="clsec">Completed on this device</h4>
+    <div class="addrow"><span>This device is recorded as <b>${esc(clDevice())}</b></span>
+      <button data-cldevname="1">Rename</button></div>
+    ${runs.map(clDeviceCard).join("") || `<p class="faint">No recorded checklist has been finished on this device.</p>`}
+    <div class="err" id="cldeverr"></div>
+    ${CL_DEV.said ? `<p class="sub" id="cldevsaid">${esc(CL_DEV.said)}</p>` : ""}
+    ${runs.length ? `<div class="clfoot">
+      <button data-clsend="1"${unsent ? ' class="on"' : " disabled"}>Send to laptop${unsent ? ` (${unsent})` : ""}</button>
+      <button data-cldevclear="1"${count("laptop") ? "" : " disabled"}>Clear runs already on the laptop${
+        count("laptop") ? ` (${count("laptop")})` : ""}</button></div>
+    <p class="faint">Send to laptop writes every run the laptop does not have yet into one file:
+      save it to iCloud Drive › Divelog, then import it on the laptop's Checklists tab.
+      <b>Waiting to send</b> is in no file yet. <b>Sent</b> is in a file, which is not the same
+      as arrived. <b>On the laptop</b> is in the log, as of the snapshot loaded here. Runs stay
+      on this device until you clear them.</p>` : ""}`;
+}
+
+/* The file's own spelling of a run: what is kept here, less what only this
+   device needs to know. src/import_checklists.py documents the format. */
+const clFileRun = run => ({
+  uuid: run.uuid, checklist_id: run.checklist_id, checklist: run.checklist,
+  started_local: run.started_local || null, completed_local: run.completed_local,
+  utc_offset_seconds: run.utc_offset_seconds ?? null, device: run.device || null,
+  dive_date: clIsDay(run.dive_date) ? run.dive_date : null,
+  note: run.note || null,
+  values: run.values.map(v => ({ item_id: v.item_id, label: v.label, section: v.section ?? null,
+    group: v.group ?? null, type: v.type, state: v.state, value: v.value ?? null,
+    unit: v.unit ?? null, series: v.series ?? null })),
+});
+
+function clSendFile(runs) {
+  const device = clDevice();
+  const slug = device.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "device";
+  return {
+    name: `checklist-runs-${slug}-${clNow().replace(/[-:]/g, "").replace(" ", "-")}.json`,
+    text: JSON.stringify({ format: CL_FILE_FORMAT, version: CL_FILE_VERSION, device,
+      created_local: clNow(), utc_offset_seconds: clOffset(), runs: runs.map(clFileRun) }, null, 1),
+  };
+}
+
+/* Every run the laptop is not known to have, into one file -- those sent
+   before as well: a file that never arrived is made good by the next, and
+   the laptop stores a run it already has only once. Through the share sheet
+   where the browser will share a file (on iOS: Save to Files), a plain
+   download where it will not, and a reason on screen where neither works.
+   Nothing here waits before the share sheet is asked for: see CL_DEV. */
+function clSend() {
+  const runs = CL_DEV.runs.filter(r => clRunState(r) !== "laptop");
+  if (!runs.length) return clDeviceSay("Nothing to send: every run here is already on the laptop.");
+  const { name, text } = clSendFile(runs), uuids = runs.map(r => r.uuid);
+  let file = null, shareable = false, why = "this browser has no share sheet for files";
+  try {
+    if (typeof File !== "undefined" && navigator.share && navigator.canShare) {
+      file = new File([text], name, { type: "application/json" });
+      shareable = navigator.canShare({ files: [file] });
+      if (!shareable) why = "this browser will not share a file of this kind";
+    }
+  } catch (e) { shareable = false; why = e.message; }
+  if (!shareable) return clSendDownload(name, text, uuids, why);
+  let shared;
+  try { shared = navigator.share({ files: [file], title: name }); }
+  catch (e) { return clSendDownload(name, text, uuids, e.message); }
+  return Promise.resolve(shared).then(
+    () => clSent(uuids, name, `${name} was handed to the share sheet. Save it to iCloud Drive › Divelog.`),
+    e => e && e.name === "AbortError"
+      ? clDeviceSay("Not sent: the share sheet was closed. The runs are still here.")
+      : clSendDownload(name, text, uuids, (e && e.message) || "the share sheet failed"));
+}
+
+function clSendDownload(name, text, uuids, why) {
+  try {
+    if (typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL)
+      throw new Error("this browser cannot make a file to download");
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = name; link.style.display = "none";
+    (document.body || document.documentElement).appendChild(link);
+    link.click();
+    if (link.remove) link.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+  } catch (e) {
+    return clDeviceSay(`Not sent — ${why}, and ${e.message}. The runs are still on this device.`);
+  }
+  return clSent(uuids, name, `${name} was downloaded (${why}). Move it to iCloud Drive › Divelog.`);
+}
+
+async function clSent(uuids, name, said) {
+  const at = clNow();
+  let failed = "";
+  for (const run of CL_DEV.runs.filter(r => uuids.includes(r.uuid))) {
+    run.sent_at = at; run.sent_file = name;
+    try { await clDevicePut(run); } catch (e) { failed = e.message; }
+  }
+  clDeviceSay(said + (failed ? ` (This device could not note that they were sent: ${failed}.)` : ""));
+}
+
+async function clDeviceClear() {
+  const there = CL_DEV.runs.filter(r => clRunState(r) === "laptop");
+  if (!there.length) return clDeviceSay("None of the runs here is known to be on the laptop yet.");
+  if (!confirm(`Remove ${clPlural(there.length, "run")} from this device?\n\n`
+      + "They are in the log on the laptop, as of the snapshot loaded here. "
+      + "Runs the laptop does not have yet are kept.")) return;
+  await clDeviceDrop(there.map(r => r.uuid));
+  CL_DEV.runs = await clDeviceRuns();
+  clDeviceSay(`${clPlural(there.length, "run")} cleared from this device. They are still in the log.`);
+}
+
+/* The Dive Date of a run kept here, changed. A run already written into a
+   file went out with the old date, so it is waiting to send again: the next
+   file carries the new one. Not offered once the run is on the laptop. */
+async function clDeviceDate(uuid, value) {
+  const run = CL_DEV.runs.find(r => r.uuid === uuid);
+  if (!run || clRunState(run) === "laptop") return;
+  const day = clIsDay(value) ? value : null;
+  if (day === (run.dive_date || null)) return;
+  const resend = !!run.sent_at;
+  run.dive_date = day; run.sent_at = null; run.sent_file = null;
+  try { await clDevicePut(run); }
+  catch (e) { return clDeviceSay("This device would not keep the date: " + e.message); }
+  clDeviceSay(`"${run.checklist}" is now ${day ? "for diving on " + day : "without a dive date"}.`
+    + (resend ? " It was in a file sent before this change: send again, so the laptop gets the new date." : ""));
+}
+
+function clDeviceRename() {
+  const name = prompt("A short name for this device, written into each run it makes — "
+    + "iPhone or iPad will do. Blank goes back to the usual one.", clDevice());
+  if (name === null) return;
+  try { localStorage.setItem(CL_DEVICE_KEY, name.trim().slice(0, 40)); }
+  catch (e) { return clDeviceSay("This device would not keep the name: " + e.message); }
+  clDeviceSay("");
+}
+
+function wireClDevice() {
+  $("#cldevice").addEventListener("click", (ev) => {
+    const hit = name => { const el = ev.target.closest(`button[data-${name}]`); return el ? el.dataset : null; };
+    let d;
+    if (hit("clsend")) return clSend();
+    if (hit("cldevclear")) return clDeviceClear();
+    if (hit("cldevname")) return clDeviceRename();
+    if ((d = hit("cldevshow"))) {
+      CL_DEV.open = CL_DEV.open === d.cldevshow ? null : d.cldevshow;
+      return renderClDevice();
+    }
+  });
+  $("#cldevice").addEventListener("change", (ev) => {
+    const box = ev.target.closest("input[data-cldevdate]");
+    if (box) return clDeviceDate(box.dataset.cldevdate, box.value);
+  });
+}
+
+/* ---- keeping the screen on ------------------------------------------------
+
+   A checklist is read with both hands busy, and a screen that dims half way
+   down it is a step missed. While a run is open on the Checklists tab the
+   screen is asked to stay on, where the browser has a wake lock to give; the
+   lock goes back on closing the run or leaving the tab. The browser takes it
+   back itself whenever the page is hidden, so it is asked for again on
+   return. Where there is none, or it is refused (low power mode), nothing is
+   said: the checklist works the same. */
+let CL_WAKE = null, CL_ON_TAB = false, CL_WAKE_WANTED = false;
+
+function clWakeSync() {
+  CL_WAKE_WANTED = CL_ON_TAB && CLV.mode === "run" && !!clOne(CLV.id);
+  return clWake().catch(() => {});
+}
+
+async function clWake() {
+  if (!CL_WAKE_WANTED) {
+    const held = CL_WAKE;
+    CL_WAKE = null;
+    if (held) await held.release();
+    return;
+  }
+  if (CL_WAKE || !navigator.wakeLock || document.visibilityState === "hidden") return;
+  const lock = await navigator.wakeLock.request("screen");
+  if (!CL_WAKE_WANTED || CL_WAKE) { await lock.release(); return; }
+  CL_WAKE = lock;
+  if (lock.addEventListener)
+    lock.addEventListener("release", () => { if (CL_WAKE === lock) CL_WAKE = null; });
+}
+
+/* ---- on a dive ---------------------------------------------------------- */
+
+function renderDiveChecklists() {
+  const host = $("#dcheck");
+  /* Absent, not empty, on a snapshot older than checklists: say nothing
+     rather than "none". */
+  if (!host || !DETAIL || !DETAIL.checklists) { if (host) host.innerHTML = ""; return; }
+  host.innerHTML = `<span style="${CL_HEAD}">Checklists</span>` + (DETAIL.checklists.map(run =>
+    `<div class="clrun"><div><button class="link" data-clopen="${run.checklist_id}">${esc(run.checklist)}</button>
+        <span class="faint">· completed ${clWhen(run.completed_local)} · ${esc(run.device || run.source)}${
+          run.link === "date" ? ` · by its dive date, ${esc(run.dive_date)}`
+          : run.link === "pinned" ? " · pinned to this dive" : ""}</span></div>
+      <div class="chips">${run.values.map(v => `<span class="chip">${
+        v.grp ? `<span class="faint">${esc(v.grp)} › </span>` : ""}${esc(v.label)}${
+        v.input_type === "tick" && v.state === "done" ? " ✓" : ": " + clValueShown(v)}</span>`).join("")}</div>
+      ${run.note ? `<p class="clnote">Note: ${esc(run.note)}</p>` : ""}</div>`).join("")
+    || `<div class="chips"><span class="chip">none</span></div>`);
+}
+
+async function clFromDive(checklistId) {
+  showView("checklists");
+  CLV.id = checklistId; CLV.mode = "history";
+  await loadChecklists();
+}
+
+async function clToDive(diveId) {
+  showView("log");
+  await openDive(diveId);
+}
+
+function wireChecklists() {
+  const body = $("#clbody");
+  wireClDevice();
+  if (document.addEventListener)
+    document.addEventListener("visibilitychange", () => { clWakeSync(); });
+  const hit = (ev, name) => {
+    const el = ev.target.closest(`button[data-${name}]`);
+    return el ? el.dataset : null;
+  };
+  body.addEventListener("click", async (ev) => {
+    let d;
+    if ((d = hit(ev, "cl"))) return clShow(d.cl);
+    if (hit(ev, "clcreate")) return clCreate();
+    if ((d = hit(ev, "clrun"))) return clOpen(Number(d.clrun), "run");
+    if ((d = hit(ev, "clhistory"))) return clOpen(Number(d.clhistory), "history");
+    if ((d = hit(ev, "cledit"))) return clOpen(Number(d.cledit), "edit");
+    if (hit(ev, "clclose")) return clClose();
+    if ((d = hit(ev, "clhide"))) {
+      const reason = prompt("Why is this checklist coming off the list?\n\n"
+        + "It is hidden, not deleted: its steps and its runs stay, and it can be restored.", "");
+      if (reason === null) return;
+      return clWrite("/api/edit/checklist/hide", { id: Number(d.clhide), reason: reason || null });
+    }
+    if ((d = hit(ev, "clrestore")))
+      return clWrite("/api/edit/checklist/restore", { id: Number(d.clrestore) });
+    /* running */
+    if (hit(ev, "clreset")) return clReset();
+    if (hit(ev, "clfinish")) return clFinish();
+    /* editing */
+    if ((d = hit(ev, "clrename"))) {
+      const c = clOne(Number(d.clrename));
+      const name = prompt("The checklist's name", c ? c.name : "");
+      if (!name || !name.trim()) return;
+      return clWrite("/api/edit/checklist/rename", { id: Number(d.clrename), name });
+    }
+    if ((d = hit(ev, "clnotes"))) {
+      /* The box is the truth where it has been read; what was typed before
+         the last redraw is the same text, kept for when it has not. */
+      const typed = $("#clf_notes").value || CLV.notes || "";
+      CLV.notes = typed;
+      if (await clWrite("/api/edit/checklist/notes", { id: Number(d.clnotes), notes: typed })) {
+        CLV.notes = null;
+        renderClPane();
+      }
+      return;
+    }
+    if ((d = hit(ev, "clorderup"))) return clListMove(Number(d.clorderup), -1);
+    if ((d = hit(ev, "clorderdown"))) return clListMove(Number(d.clorderdown), 1);
+    if (hit(ev, "climport")) return clImport();
+    if ((d = hit(ev, "clna"))) { ev.preventDefault(); return clNotApplicable(Number(d.clna)); }
+    if (hit(ev, "clitemsave")) return clItemSave();
+    if (hit(ev, "clitemcancel")) { CLV.edit = null; return renderClPane(); }
+    if ((d = hit(ev, "clitemedit"))) { CLV.edit = Number(d.clitemedit); return renderClPane(); }
+    if ((d = hit(ev, "clup"))) return clMove(Number(d.clup), -1);
+    if ((d = hit(ev, "cldown"))) return clMove(Number(d.cldown), 1);
+    if ((d = hit(ev, "clretire"))) {
+      if (CLV.edit === Number(d.clretire)) CLV.edit = null;
+      return clWrite("/api/edit/checklist/item/retire", { id: Number(d.clretire) });
+    }
+    if ((d = hit(ev, "clitemrestore")))
+      return clWrite("/api/edit/checklist/item/restore", { id: Number(d.clitemrestore) });
+    /* history */
+    if (hit(ev, "clrunsall")) { CLV.hiddenRuns = !CLV.hiddenRuns; return renderClPane(); }
+    if ((d = hit(ev, "cldive"))) return clToDive(Number(d.cldive));
+    if ((d = hit(ev, "clattachpick"))) {
+      const picked = $("#clpick" + d.clattachpick).value;
+      if (!picked) { clError("Pick the dive first."); return; }
+      return clRunWrite("/api/edit/checklist/run/attach",
+        { run_id: Number(d.clattachpick), dive_id: Number(picked) });
+    }
+    if ((d = hit(ev, "cldetach")))
+      return clRunWrite("/api/edit/checklist/run/detach", { run_id: Number(d.cldetach) });
+    if ((d = hit(ev, "clfix"))) return clFix(Number(d.clfix), Number(d.item));
+    if ((d = hit(ev, "clrunnote"))) {
+      const run = (CLV.runs || []).find(r => r.id === Number(d.clrunnote));
+      const note = prompt("A note on this run. Blank clears it.", run && run.note || "");
+      if (note === null) return;
+      return clRunWrite("/api/edit/checklist/run/note", { run_id: Number(d.clrunnote), note });
+    }
+    if ((d = hit(ev, "clrunhide"))) {
+      const reason = prompt("Why is this run being hidden?\n\n"
+        + "It is hidden, not deleted, leaves the trends, and can be restored.", "");
+      if (reason === null) return;
+      return clRunWrite("/api/edit/checklist/run/hide",
+        { run_id: Number(d.clrunhide), reason: reason || null });
+    }
+    if ((d = hit(ev, "clrunrestore")))
+      return clRunWrite("/api/edit/checklist/run/restore", { run_id: Number(d.clrunrestore) });
+  });
+  body.addEventListener("change", (ev) => {
+    const tick = ev.target.closest("input[data-cltick]");
+    if (tick) return clEntered(Number(tick.dataset.cltick), { ticked: !!tick.checked });
+    const date = ev.target.closest("input[data-cldate]");
+    if (date) return clDateSet(date.value);
+    const day = ev.target.closest("input[data-clrunday]");
+    /* Refused, the box goes back to the date the log still holds. */
+    if (day) return clRunWrite("/api/edit/checklist/run/date",
+      { run_id: Number(day.dataset.clrunday), dive_date: clIsDay(day.value) ? day.value : null })
+      .then(ok => { if (!ok) renderClPane(); });
+  });
+  body.addEventListener("input", (ev) => {
+    const box = ev.target.closest("input[data-clval]");
+    if (box) return clEntered(Number(box.dataset.clval), { value: box.value });
+    const note = ev.target.closest("textarea[data-clnote]");
+    if (note) return clNoteTyped(note.value);
+    const notes = ev.target.closest("textarea[data-clnotesin]");
+    if (notes) CLV.notes = notes.value;
+  });
+  body.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    if (ev.target.closest("#clnewname")) return clCreate();
+    if (ev.target.closest("#clf_text")) return clItemSave();
+    /* On the run screen Enter is "next": on to the box after this one. */
+    const box = ev.target.closest("input[data-clval]");
+    if (box) {
+      const boxes = [...$("#clpane").querySelectorAll("input[data-clval]:not([disabled])")];
+      const next = boxes[boxes.indexOf(box) + 1];
+      ev.preventDefault();
+      if (next) next.focus(); else if (box.blur) box.blur();
+    }
+  });
+  scrub($("#clpane"), clTrendRead, hideTip);
+  /* On the dive page: through to the run's checklist. */
+  $("#dchips").addEventListener("click", (ev) => {
+    const open = ev.target.closest("button[data-clopen]");
+    if (open) return clFromDive(Number(open.dataset.clopen));
+  });
+}
+
 function wireRegisters() {
   $("#kitq").addEventListener("input", renderKit);
   $("#peopleq").addEventListener("input", renderPeople);
   wireSites();
   wireLife();
+  wireChecklists();
 
   renderKitAdd();
   $("#kitq").closest(".filters").addEventListener("click", (ev) => {
@@ -4458,6 +5948,9 @@ function showView(name) {
   if (name === "people") loadPeople();
   if (name === "sites") loadSites();
   if (name === "marine") loadLife();
+  CL_ON_TAB = name === "checklists";
+  clWakeSync();
+  if (name === "checklists") loadChecklists();
   scrollTo({ top: 0, behavior: "smooth" });
 }
 
