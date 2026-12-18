@@ -312,6 +312,23 @@ button.link { border: 0; background: none; padding: 0 4px; color: var(--accent-t
 .clgrp { margin: 10px 0 0; padding: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink-muted);
          text-align: left; }
 .clprog { display: block; margin: 8px 0 0; }
+/* A packing list's section heading: the name, which wraps where it is long,
+   then how much of it is ticked and the switch that says the whole section
+   is not needed this trip -- neither of which gives up its width to the
+   name. The switch is a thumb's size, like N/A on a step. */
+.clsechead { display: flex; gap: 10px; align-items: center; margin-top: 16px; min-height: 48px;
+             border-bottom: 1px solid var(--rule); }
+.clsechead .clsec { flex: 1 1 6em; min-width: 0; margin: 0; padding: 0; border: 0;
+                    overflow-wrap: anywhere; }
+.clseccount { flex: none; white-space: nowrap; font-size: 13px; color: var(--ink-muted);
+              font-variant-numeric: tabular-nums; }
+.clsechead.done .clseccount { font-weight: 600; color: var(--accent-text); }
+.clsechead.off .clsec { text-decoration: line-through; }
+.clsechead.off .clseccount { font-style: italic; color: var(--ink-faint); }
+.clsechead button.clsecoff { flex: none; min-width: 52px; min-height: 44px; padding: 8px 12px;
+                             font-size: 13px; }
+.clalone { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+.clalone input { margin: 0; min-height: 0; padding: 0; }
 /* The Dive Date box: 16px type for the same reason as the step boxes. */
 .cldate { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px;
           font-size: 14px; }
@@ -902,7 +919,8 @@ svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
       <div id="clpane"></div>
       <p class="sub">A packing list is ticks on this device, cleared by Reset. A
         recorded checklist keeps every run, and a run shows on every dive of its
-        Dive Date, or on the one dive it is pinned to. Hiding a checklist or a run deletes nothing; both can be restored.</p>
+        Dive Date, or on the one dive it is pinned to. A periodic check is a
+        recorded checklist saved on its date and linked to no dive. Hiding a checklist or a run deletes nothing; both can be restored.</p>
       </div>
       <!-- The phone's snapshot copy only: runs completed on this device, and
            sending them to the laptop. Outside #clbody, so it is there even
@@ -3885,8 +3903,9 @@ function wireLife() {
    where their ticks go:
 
      packing   ticks only, kept on this device in localStorage with the Dive
-               Date they are for, and cleared by Reset. Nothing about a
-               packing run is ever sent anywhere.
+               Date they are for and the sections switched off as not
+               needed, and cleared by Reset. Nothing about a packing run is
+               ever sent anywhere.
      recorded  a tick, a number or a few words per step. Work in progress is
                written to localStorage on every tap, so a reload or a phone
                that slept loses nothing; Finish sends the whole run, once,
@@ -3900,7 +3919,7 @@ function wireLife() {
    under the list and what is being done with it: edit, run or history. */
 let CL = null, clTab = "shown";
 const CLV = { id: null, mode: null, edit: null, runs: null, series: [], hiddenRuns: false,
-              notes: null };
+              notes: null, said: "" };
 /* Where a recorded checklist can be run: on the laptop, which saves the run
    to the log, and on the phone's snapshot copy, which keeps it on the device
    until it is sent (see "on this device" below). Not on a phone reading the
@@ -3912,9 +3931,37 @@ const CL_PREFILLS = { last: "Keeps the last value", dive_date: "Starts with the 
 const CL_HEAD = `font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint)`;
 
 const clOne = id => (CL || []).find(c => c.id === id);
+/* A periodic check (v21): a recorded checklist that is not linked to dives.
+   Its runs are saved on a date -- called just that, never a Dive Date -- and
+   are on no dive, pinned to none and not counted as missing one. A snapshot
+   made before these has no such flag, and every checklist in it is not one. */
+const clAlone = c => !!(c && c.standalone);
+const clDateWord = alone => alone ? "Date" : "Dive date";
 const inClTab = c => clTab === "all" || (clTab === "hidden" ? c.hidden_at : !c.hidden_at);
 const clWhen = t => t ? String(t).slice(0, 16).replace("T", " ") : "—";
 const clPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/* How long ago a day was, on this device's calendar: whole days between two
+   dates as written, so no clock and no time zone enters into it. */
+function clAgo(day) {
+  const at = d => { const [y, m, n] = String(d).slice(0, 10).split("-").map(Number); return Date.UTC(y, m - 1, n); };
+  const days = Math.round((at(clToday()) - at(day)) / 86400e3);
+  if (!isFinite(days)) return "";
+  return days === 0 ? "today" : days > 0 ? `${clPlural(days, "day")} ago` : `in ${clPlural(-days, "day")}`;
+}
+/* The day a periodic check was last done: the latest of its runs' dates, a
+   run without one counted by the day it was completed. The log says (`last_day`);
+   on the phone's copy a run finished here that the laptop is not known to
+   have is newer than the snapshot knows, and counts. */
+function clLastDay(c) {
+  let last = c.last_day || null;
+  if (SNAPSHOT) for (const run of CL_DEV.runs) {
+    if (run.checklist_id !== c.id || clRunState(run) === "laptop") continue;
+    const day = clIsDay(run.dive_date) ? run.dive_date : String(run.completed_local || "").slice(0, 10);
+    if (clIsDay(day) && (!last || day > last)) last = day;
+  }
+  return last;
+}
+const clLastSaid = c => { const day = clLastDay(c); return day ? `last done ${day}, ${clAgo(day)}` : ""; };
 
 function clError(message) {
   $("#clerr").textContent = message || "";
@@ -3961,7 +4008,12 @@ function renderChecklists() {
 function clListRow(c, n, rows) {
   const live = !c.hidden_at, recorded = c.kind === "recorded";
   const first = n === 0, last = n === rows.length - 1;
-  const runs = !recorded ? "—" : c.runs
+  /* A periodic check says when it was last done and how long ago that is --
+     the question it is kept to answer -- and never that a run of it is not
+     linked to a dive: none is meant to be. */
+  const runs = !recorded ? "—" : clAlone(c)
+    ? (clLastDay(c) ? `${c.runs ? clPlural(c.runs, "run") + " · " : ""}${clLastSaid(c)}` : "none yet")
+    : c.runs
     ? `${clPlural(c.runs, "run")} · last ${clWhen(c.last_run).slice(0, 10)}${
         c.unattached ? ` · ${c.unattached} not linked to a dive` : ""}` : "none yet";
   const acts = [
@@ -3979,6 +4031,7 @@ function clListRow(c, n, rows) {
   ].join("");
   return `<tr class="${CLV.id === c.id ? "sel" : ""}"><td class="clname"><b>${esc(c.name)}</b>
       <span class="chip">${CL_KINDS[c.kind] || esc(c.kind)}</span>${
+      clAlone(c) ? ` <span class="chip">periodic check</span>` : ""}${
       c.hidden_at ? ` <span class="chip">hidden${
         c.hidden_reason ? " · " + esc(c.hidden_reason) : ""}</span>` : ""}${
       c.notes ? `<div class="faint">${esc(c.notes)}</div>` : ""}</td>
@@ -3992,6 +4045,8 @@ function renderClAdd() {
     <select id="clnewkind" aria-label="kind">
       <option value="recorded">Recorded — ticks and values, each run kept</option>
       <option value="packing">Packing — ticks only, reset when done</option></select>
+    <label class="clalone"><input type="checkbox" id="clnewalone">
+      Periodic check: saved on a date, not linked to dives</label>
     <button data-clcreate="1">Add checklist</button></div>`;
 }
 
@@ -4021,13 +4076,13 @@ async function clOpen(id, mode) {
   if (mode === "edit" && !WRITABLE) return;
   if (mode === "run" && c.kind === "recorded" && !CL_RUNS_HERE) return;
   CLV.id = id; CLV.mode = mode; CLV.edit = null; CLV.runs = null; CLV.series = [];
-  CLV.notes = null;
+  CLV.notes = null; CLV.said = "";
   renderChecklists();
   await clRefreshPane();
 }
 
 function clClose() {
-  CLV.id = null; CLV.mode = null; CLV.edit = null; CLV.notes = null;
+  CLV.id = null; CLV.mode = null; CLV.edit = null; CLV.notes = null; CLV.said = "";
   renderChecklists();
   $("#clpane").innerHTML = "";
   clWakeSync();
@@ -4141,6 +4196,8 @@ function clDated(item, day) {
      are in the snapshot's own figures, or were hidden there. */
   for (const run of CL_DEV.runs) {
     if (run.dive_date !== day || !Array.isArray(run.values) || clRunState(run) === "laptop") continue;
+    /* Never from a periodic check: its date is not a day of diving. */
+    if (clDevAlone(run)) continue;
     const v = run.values.find(x => x.series === item.series && x.state === "done"
       && x.type === "number" && clFilled(x.value));
     if (v && (!found || String(run.completed_local) > String(found.at)))
@@ -4298,11 +4355,15 @@ const clDraftDate = draft => "dive_date" in draft ? (clIsDay(draft.dive_date) ? 
 const clRunHead = c => { const day = clDraftDate(clDraft(c)); return c.name + (day ? " · " + day : ""); };
 
 function clDateHtml(c, draft) {
-  return `<label class="cldate"><b>Dive date</b>
+  /* On a periodic check it is the day of the check and is called the Date:
+     the same box, kept and sent the same way, and tied to no dive. */
+  const alone = clAlone(c), word = clDateWord(alone);
+  return `<label class="cldate"><b>${word}</b>
       <input type="date" id="clrundate" data-cldate="1" value="${esc(clDraftDate(draft))}"
-        aria-label="dive date">
+        aria-label="${word.toLowerCase()}">
       <span class="faint">${c.kind === "packing"
         ? "Kept on this device with the ticks. Reset clears it."
+        : alone ? "The day this check is for. It is saved with the run, to look back on; it is not linked to any dive."
         : "The day of the diving this is for. It can be changed now or later, or left blank."}</span></label>`;
 }
 
@@ -4387,7 +4448,103 @@ const clFlag = (item, value) => !clFilled(value) ? ""
   : !isFinite(Number(value)) ? "not a number"
   : clOut(item, value) ? `outside ${clRange(item)}${item.unit ? " " + item.unit : ""} — check it` : "";
 
+/* ---- a packing list's sections ----------------------------------------------
+
+   A long packing list is in sections -- the cave gear, the scooter's -- and
+   for a given trip whole sections stay at home. Each section heading says
+   how much of it is ticked, and has a switch, Not needed, that shuts the
+   section to its heading and takes it out of the count at the top. Switched
+   back, it is as it was: the ticks under it were never touched.
+
+   A section is a run of steps under one `section` heading (a block); its
+   groups stay sub-headings inside it. Steps with no section are a block
+   with no name and no switch. Which sections are switched off is kept with
+   the ticks, in the same draft and so on this device only (`off`: the
+   section's name -> true), where a reload finds it, a newer snapshot leaves
+   it alone and Reset clears it. It is under the name because that is what
+   the Owner switched off; a section renamed on the laptop is on again.
+
+   Nothing here redraws the list. A list of several hundred steps is ticked
+   and its sections switched by touching up the few nodes that changed, so
+   the page stays where the thumb left it. */
+function clBlocks(c) {
+  const blocks = [];
+  for (const item of c.items) {
+    const name = item.section || "";
+    let block = blocks[blocks.length - 1];
+    if (!block || block.name !== name) blocks.push(block = { n: blocks.length, name, items: [] });
+    block.items.push(item);
+  }
+  return blocks;
+}
+const clOff = (draft, block) => !!(block.name && draft.off && draft.off[block.name]);
+const clPacked = (draft, block) => block.items.filter(i => clDone(i, draft.values[i.id])).length;
+/* What a section's heading says of it: not needed, or ticked/total, with a
+   mark once that is all of them. */
+function clPackSaid(draft, block) {
+  if (clOff(draft, block)) return "not needed";
+  const done = clPacked(draft, block), all = block.items.length;
+  return done === all ? `✓ ${done}/${all} done` : `${done}/${all}`;
+}
+const clPackClass = (draft, block) => "clsechead" + (clOff(draft, block) ? " off"
+  : clPacked(draft, block) === block.items.length ? " done" : "");
+function clPackProgress(c, draft) {
+  const blocks = clBlocks(c), on = blocks.filter(b => !clOff(draft, b));
+  const off = new Set(blocks.filter(b => clOff(draft, b)).map(b => b.name)).size;
+  const sum = list => list.reduce((a, b) => a + b, 0);
+  return `${sum(on.map(b => clPacked(draft, b)))} of ${sum(on.map(b => b.items.length))} packed`
+    + (off ? `, ${clPlural(off, "section")} not needed` : "");
+}
+function clPackSteps(c, draft, each) {
+  return clBlocks(c).map(block => {
+    const off = clOff(draft, block);
+    let lastGroup = "";
+    const rows = block.items.map(item => {
+      const group = item.grp || "";
+      const head = group && group !== lastGroup ? `<h5 class="clgrp">${esc(group)}</h5>` : "";
+      lastGroup = group;
+      return head + each(item);
+    }).join("");
+    /* Steps with no section that open the list need no heading; after a
+       section they get a bare one, so they do not read as part of it. */
+    const head = !block.name && block.n === 0 ? "" : `<div class="${clPackClass(draft, block)}" id="clsech${block.n}">
+      <h4 class="clsec">${esc(block.name)}</h4>
+      <span class="clseccount" id="clsecn${block.n}">${clPackSaid(draft, block)}</span>${
+      block.name ? `<button class="clsecoff${off ? " on" : ""}" id="clsecb${block.n}" data-clsecoff="${block.n}"
+        aria-pressed="${off}" title="this whole section is not needed this time">Not needed</button>` : ""}</div>`;
+    return `${head}<div class="clsecbody" id="clsecbody${block.n}"${off ? " hidden" : ""}>${rows}</div>`;
+  }).join("");
+}
+/* One section's heading and whether its steps show, put right in place. */
+function clPackShow(draft, block) {
+  const off = clOff(draft, block);
+  const head = $("#clsech" + block.n), said = $("#clsecn" + block.n);
+  const button = $("#clsecb" + block.n), body = $("#clsecbody" + block.n);
+  if (head) head.className = clPackClass(draft, block);
+  if (said) said.textContent = clPackSaid(draft, block);
+  if (button) {
+    button.className = "clsecoff" + (off ? " on" : "");
+    button.setAttribute("aria-pressed", String(off));
+  }
+  if (body) body.hidden = off;
+}
+/* Not needed pressed: off, or on again. Every block under that name goes
+   with it, should a list come back to a section further down. */
+function clSectionOff(n) {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "packing" || CLV.mode !== "run") return;
+  const draft = clDraft(c), blocks = clBlocks(c), block = blocks[n];
+  if (!block || !block.name) return;
+  const off = Object.assign({}, draft.off);
+  if (off[block.name]) delete off[block.name]; else off[block.name] = true;
+  draft.off = off;
+  clDraftSave(c, draft);
+  for (const other of blocks) if (other.name === block.name) clPackShow(draft, other);
+  $("#clprogress").textContent = clProgress(c, draft);
+}
+
 function clProgress(c, draft) {
+  if (c.kind === "packing") return clPackProgress(c, draft);
   const done = c.items.filter(i => clDone(i, clEntry(c, draft, i))).length;
   const na = c.items.filter(i => clNa(clEntry(c, draft, i))).length;
   return `${done} of ${c.items.length - na} done` + (na ? ` · ${na} n/a` : "");
@@ -4436,11 +4593,11 @@ function clRunHtml(c) {
   return `${clDateHtml(c, draft)}
     ${c.notes ? `<div class="clnotes">${esc(c.notes)}</div>` : ""}
     <p class="count clprog" id="clprogress">${clProgress(c, draft)}</p>
-    ${clSteps(c.items, step)}
+    ${packing ? clPackSteps(c, draft, step) : clSteps(c.items, step)}
     <div class="err" id="clrunerr"></div>
     <div class="clfoot">${packing
       ? `<button data-clreset="1">Reset</button>
-         <span class="faint">Ticks and the date are kept on this device only. Reset clears them for next time.</span>`
+         <span class="faint">Ticks, the date and the sections switched off are kept on this device only. Reset clears them for next time.</span>`
       : `<textarea data-clnote="1" id="clrunnote" placeholder="note (optional)"
            aria-label="note">${esc(draft.note || "")}</textarea>
          <button data-clfinish="1" class="on">Finish and save</button>
@@ -4464,6 +4621,11 @@ function clEntered(itemId, entry) {
   draft.values[itemId] = entry;
   clDraftSave(c, draft);
   $("#clprogress").textContent = clProgress(c, draft);
+  /* On a packing list, the count on the heading of the step's own section. */
+  if (c.kind === "packing") {
+    const block = clBlocks(c).find(b => b.items.includes(item));
+    if (block) clPackShow(draft, block);
+  }
   if (item.input_type === "number") $("#clflag" + itemId).textContent = clFlag(item, entry.value);
   /* Typed over, a value is no longer the one it started with. */
   if (item.prefill && item.input_type !== "tick" && !clIsCalc(item))
@@ -4540,6 +4702,7 @@ async function clFinish() {
        wording it was run against -- is kept on this device, to go to the
        laptop in a file. */
     const run = Object.assign(head, { checklist: c.name, sent_at: null, sent_file: null,
+      standalone: clAlone(c) || undefined,
       values: c.items.map(i => {
         const a = answer(i);
         return { item_id: i.id, label: i.text, section: i.section || null, group: i.grp || null,
@@ -4621,7 +4784,16 @@ function clEditorHtml(c) {
   const pick = (id, label, none, options, chosen, word) => `<select id="${id}" aria-label="${label}">
       <option value="">${none}</option>${options.map(o =>
         `<option value="${esc(o)}"${o === chosen ? " selected" : ""}>${word} ${esc(o)}</option>`).join("")}</select>`;
-  return `<div class="addrow"><button data-clrename="${c.id}">Rename</button></div>
+  /* A periodic check is offered no "same dive date": it has no dive date.
+     (The log refuses it too.) */
+  const prefills = Object.keys(CL_PREFILLS).filter(mode =>
+    mode !== "dive_date" || !clAlone(c) || f.prefill === mode);
+  return `<div class="addrow"><button data-clrename="${c.id}">Rename</button>${
+      recorded ? `<label class="clalone"><input type="checkbox" data-clalone="${c.id}"${
+        clAlone(c) ? " checked" : ""}> Periodic check: saved on a date, not linked to dives</label>` : ""}</div>
+    ${recorded ? `<p class="faint" id="clalonesaid">${esc(CLV.said || (clAlone(c)
+      ? "Each run is saved on its date and shown on no dive; its history says how long ago it was last done."
+      : ""))}</p>` : ""}
     <h4 class="clsec">Notes shown at the top when it is run</h4>
     <textarea id="clf_notes" class="clnotesin" rows="4" aria-label="notes" data-clnotesin="1"
       placeholder="standing notes: what it is for, dates that change rarely">${esc(notes)}</textarea>
@@ -4645,7 +4817,7 @@ function clEditorHtml(c) {
         <input id="clf_series" placeholder="series label, e.g. Cell 1 mV" aria-label="series label"
           value="${val(f.series)}">
         <select id="clf_prefill" aria-label="starts each run with">
-          <option value="">Starts each run empty</option>${Object.keys(CL_PREFILLS).map(mode =>
+          <option value="">Starts each run empty</option>${prefills.map(mode =>
             `<option value="${mode}"${mode === f.prefill ? " selected" : ""}>${CL_PREFILLS[mode]}</option>`).join("")}</select>
         ${pick("clf_calc", "calculated from", "Calculated from… (typed in, not calculated)",
                sources, f.calc_source, "Calculated from")}
@@ -4682,9 +4854,13 @@ async function clCreate() {
   const name = ($("#clnewname").value || "").trim();
   if (!name) { clError("Give the new checklist a name."); return; }
   let made;
-  try { made = await post("/api/edit/checklist/create", { name, kind: $("#clnewkind").value || "recorded" }); }
+  const body = { name, kind: $("#clnewkind").value || "recorded" };
+  /* Sent only when ticked. Ticked on a packing list it is sent all the same,
+     and the log says why not: better than a tick that quietly did nothing. */
+  if ($("#clnewalone").checked) body.standalone = true;
+  try { made = await post("/api/edit/checklist/create", body); }
   catch (e) { clError(e.message); return; }
-  $("#clnewname").value = "";
+  $("#clnewname").value = ""; $("#clnewalone").checked = false;
   CLV.id = made.id; CLV.mode = "edit"; CLV.edit = null;
   if (clTab === "hidden") clTab = "shown";
   await loadChecklists();
@@ -4717,6 +4893,23 @@ async function clItemSave() {
     ? await clWrite("/api/edit/checklist/item/edit", { id: CLV.edit, fields })
     : await clWrite("/api/edit/checklist/item/add", { checklist_id: c.id, fields });
   if (done && CLV.edit != null) { CLV.edit = null; renderClPane(); }
+}
+
+/* The periodic-check box in the editor, changed. Logged; no run is written.
+   Runs that were pinned to a dive keep their pins in the log, unread while
+   the checklist is a periodic check, and the editor says how many. Refused,
+   the box goes back to what the log still holds. */
+async function clAloneSet(id, yes) {
+  let done;
+  try { done = await post("/api/edit/checklist/standalone", { id, standalone: !!yes }); }
+  catch (e) { clError(e.message); renderClPane(); return false; }
+  clError("");
+  CLV.said = done && done.standalone && done.pinned
+    ? `${clPlural(done.pinned, "run")} of this checklist ${done.pinned === 1 ? "was" : "were"} pinned to a dive. `
+      + "The pins are kept in the log and not shown while this is a periodic check; untick the box and they are back."
+    : "";
+  await loadChecklists();
+  return true;
 }
 
 function clMove(itemId, by) {
@@ -4789,6 +4982,10 @@ function clRunDive(run) {
 
 function clRunCard(run) {
   const fix = !WRITABLE || run.removed_at;
+  /* A run of a periodic check: its day is the Date, it is on no dive and has
+     no pin to offer, and it says how long ago that day was. */
+  const alone = !!run.standalone, word = clDateWord(alone);
+  const on = clIsDay(run.dive_date) ? run.dive_date : String(run.completed_local || "").slice(0, 10);
   const took = run.started_local && run.completed_local
     ? Math.round((Date.parse(run.completed_local.replace(" ", "T"))
                 - Date.parse(run.started_local.replace(" ", "T"))) / 60000) : null;
@@ -4799,17 +4996,18 @@ function clRunCard(run) {
   const skipped = run.values.filter(v => v.skipped).length;
   /* Headed by the day it was for. On the laptop that day is a box: changing
      it is logged with the date it replaced, and blank clears it. */
-  const day = fix ? "" : `<label class="cldate">Dive date
+  const day = fix ? "" : `<label class="cldate">${word}
       <input type="date" data-clrunday="${run.id}" value="${esc(run.dive_date || "")}"
-        aria-label="dive date"></label>`;
+        aria-label="${word.toLowerCase()}"></label>`;
   return `<div class="clrun${run.removed_at ? " removed" : ""}">
-    <div><b>${run.dive_date ? esc(run.dive_date) : "No dive date"}</b> <span class="faint">· completed ${
+    <div><b>${run.dive_date ? esc(run.dive_date) : "No " + word.toLowerCase()}</b> <span class="faint">${
+      alone && clAgo(on) ? `· ${clAgo(on)} ` : ""}· completed ${
       clWhen(run.completed_local)} · ${esc(run.device || run.source)}${
       took != null && took >= 0 ? ` · ${took} min` : ""}${
       skipped ? ` · ${clPlural(skipped, "step")} skipped` : ""}</span>${
       run.removed_at ? ` <span class="chip">hidden${
         run.removed_reason ? " · " + esc(run.removed_reason) : ""}</span>` : ""}</div>
-    ${day}${clRunDive(run)}
+    ${day}${alone ? "" : clRunDive(run)}
     <table class="clvals"><tbody>${values}</tbody></table>
     ${run.note ? `<p class="clnote">Note: ${esc(run.note)}</p>` : ""}
     ${!WRITABLE ? "" : `<div class="addrow">${run.removed_at
@@ -4824,15 +5022,20 @@ function clHistoryHtml(c) {
       : "The history could not be read."}</p>`;
   const hidden = CLV.runs.filter(r => r.removed_at).length;
   const runs = CLV.runs.filter(r => CLV.hiddenRuns || !r.removed_at);
-  return `${clTrendHtml(CLV.series)}
+  const alone = clAlone(c);
+  return `${alone && clLastSaid(c) ? `<p class="sub" id="cllast">${
+      esc(clLastSaid(c).replace(/^l/, "L"))}.</p>` : ""}${clTrendHtml(CLV.series, alone)}
     <div class="filters" style="margin-top:14px"><span style="${CL_HEAD}">Runs</span>
       ${hidden ? `<button data-clrunsall="1"${CLV.hiddenRuns ? ' class="on"' : ""}>${
         CLV.hiddenRuns ? "Hide" : "Show"} hidden (${hidden})</button>` : ""}
       <span class="count">${clPlural(CLV.runs.length - hidden, "run")}</span></div>
     ${runs.map(clRunCard).join("") || `<p class="faint">No runs saved yet.</p>`}
-    <p class="faint">Runs are in order of Dive Date, newest first; one with no dive date is placed
+    <p class="faint">${alone ? `Runs are in order of their date, newest first; one with no date is
+      placed by the day it was completed. A periodic check is saved on its date and is not linked
+      to dives: its runs show on no dive.`
+      : `Runs are in order of Dive Date, newest first; one with no dive date is placed
       by the day it was completed. A run shows on every dive of its Dive Date unless it is pinned
-      to one.</p>
+      to one.`}</p>
     ${WRITABLE ? `<p class="faint">Press a value to correct it; the correction is logged with what it
       replaced. A calculated value is corrected through the step it is calculated from, and follows it.
       A hidden run leaves the trends and can be restored.</p>` : ""}`;
@@ -4854,16 +5057,17 @@ function clHistoryHtml(c) {
 const CL_COLOURS = ["var(--series)", "var(--ch-temp)", "var(--ch-ppo2)", "var(--ch-cns)"];
 const clOn = p => p.on || String(p.at).slice(0, 10);
 const clStamp = p => clOn(p) + "|" + p.at + "|" + p.run_id;
-const clPointDay = p => p.dive_date ? "dive date " + p.dive_date : "completed " + clWhen(p.at);
+const clPointDay = (p, alone) => p.dive_date ? (alone ? "" : "dive date ") + p.dive_date
+  : "completed " + clWhen(p.at);
 
-function clTrendHtml(series) {
+function clTrendHtml(series, alone) {
   series = (series || []).filter(s => s.points.length);
   if (!series.length) return "";
   const units = [...new Set(series.map(s => s.unit || ""))];
   /* The table: a row per run, oldest first, a column per series. */
   const runs = new Map();
   for (const s of series) for (const p of s.points) {
-    if (!runs.has(p.run_id)) runs.set(p.run_id, { stamp: clStamp(p), said: clPointDay(p), cells: {} });
+    if (!runs.has(p.run_id)) runs.set(p.run_id, { stamp: clStamp(p), said: clPointDay(p, alone), cells: {} });
     runs.get(p.run_id).cells[s.series] = p;
   }
   const rows = [...runs.values()].sort((a, b) => a.stamp.localeCompare(b.stamp));
@@ -4875,10 +5079,10 @@ function clTrendHtml(series) {
         return `<td class="num${p && p.out_of_range ? " clout" : ""}">${p ? esc(p.value) : "—"}</td>`;
       }).join("")}</tr>`).join("")}</tbody></table></div>`;
   return `<div class="cltrend"><span style="${CL_HEAD}">Trends</span>${
-    units.map(u => clTrendSvg(series.filter(s => (s.unit || "") === u), u)).join("")}${table}</div>`;
+    units.map(u => clTrendSvg(series.filter(s => (s.unit || "") === u), u, alone)).join("")}${table}</div>`;
 }
 
-function clTrendSvg(group, unit) {
+function clTrendSvg(group, unit, alone) {
   const k = textScale(), W = 1100, H = Math.round(200 + 30 * k);
   const L = 46 * k, R = 14 * k, T = 10 * k, B = 22 * k;
   const stamps = [...new Set(group.flatMap(s => s.points.map(clStamp)))].sort();
@@ -4919,7 +5123,7 @@ function clTrendSvg(group, unit) {
               stroke-width="${p.out_of_range ? 2.5 : 1.5}"/>
             <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(13 * k).toFixed(1)}" fill="transparent"
               data-cltip="${esc(s.series)}: ${esc(p.value)}${
-              unit ? " " + esc(unit) : ""} — ${esc(clPointDay(p))}${p.out_of_range ? " (outside range)" : ""}"/>`;
+              unit ? " " + esc(unit) : ""} — ${esc(clPointDay(p, alone))}${p.out_of_range ? " (outside range)" : ""}"/>`;
     }
   });
   const legend = group.map((s, n) => `<span class="chip ch on"><i style="background:${
@@ -5122,6 +5326,10 @@ async function clDeviceDrop(uuids) {
   try { devFallbackSet(devFallback().filter(r => !uuids.includes(r.uuid))); } catch (e) {}
 }
 
+/* Whether a run kept here is of a periodic check. The checklist says, as the
+   snapshot has it now; the run remembers what it was run as, for a snapshot
+   that no longer holds the checklist at all. */
+const clDevAlone = run => { const c = clOne(run.checklist_id); return c ? clAlone(c) : !!run.standalone; };
 const clRunState = run => CL_DEV.held && CL_DEV.held.has(run.uuid) ? "laptop"
   : run.sent_at ? "sent" : "waiting";
 
@@ -5133,6 +5341,8 @@ async function clDeviceLoad() {
     if (response.ok) CL_DEV.held = new Set((await response.json()).uuids || []);
   } catch (e) {}
   renderClDevice();
+  /* A periodic check's "last done" counts the runs kept here. */
+  if (CL && CL.some(clAlone)) { renderChecklists(); if (CLV.mode === "history") renderClPane(); }
 }
 
 function clDeviceSay(message) { CL_DEV.said = message || ""; renderClDevice(); }
@@ -5144,9 +5354,10 @@ function clDeviceCard(run) {
     skipped: v.state === "skipped", value: v.value, unit: v.unit, calculated: v.calculated });
   /* The Dive Date can be put right here for as long as the laptop is not
      known to have the run; after that it is the laptop's to change. */
-  const day = state === "laptop" ? "" : `<label class="cldate">Dive date
+  const word = clDateWord(clDevAlone(run));
+  const day = state === "laptop" ? "" : `<label class="cldate">${word}
       <input type="date" data-cldevdate="${esc(run.uuid)}" value="${esc(run.dive_date || "")}"
-        aria-label="dive date"></label>`;
+        aria-label="${word.toLowerCase()}"></label>`;
   return `<div class="clrun"><div><b>${esc(run.checklist)}${run.dive_date ? " · " + esc(run.dive_date) : ""}</b>
       <span class="faint">· completed ${clWhen(run.completed_local)} · ${esc(run.device || "")}${
         skipped ? ` · ${clPlural(skipped, "step")} skipped` : ""}</span>
@@ -5286,7 +5497,9 @@ async function clDeviceDate(uuid, value) {
   run.dive_date = day; run.sent_at = null; run.sent_file = null;
   try { await clDevicePut(run); }
   catch (e) { return clDeviceSay("This device would not keep the date: " + e.message); }
-  clDeviceSay(`"${run.checklist}" is now ${day ? "for diving on " + day : "without a dive date"}.`
+  const alone = clDevAlone(run);
+  clDeviceSay(`"${run.checklist}" is now ${day ? (alone ? "dated " : "for diving on ") + day
+      : alone ? "without a date" : "without a dive date"}.`
     + (resend ? " It was in a file sent before this change: send again, so the laptop gets the new date." : ""));
 }
 
@@ -5428,6 +5641,7 @@ function wireChecklists() {
     if ((d = hit(ev, "clorderdown"))) return clListMove(Number(d.clorderdown), 1);
     if (hit(ev, "climport")) return clImport();
     if ((d = hit(ev, "clna"))) { ev.preventDefault(); return clNotApplicable(Number(d.clna)); }
+    if ((d = hit(ev, "clsecoff"))) { ev.preventDefault(); return clSectionOff(Number(d.clsecoff)); }
     if (hit(ev, "clitemsave")) return clItemSave();
     if (hit(ev, "clitemcancel")) { CLV.edit = null; return renderClPane(); }
     if ((d = hit(ev, "clitemedit"))) { CLV.edit = Number(d.clitemedit); return renderClPane(); }
@@ -5472,6 +5686,8 @@ function wireChecklists() {
     if (tick) return clEntered(Number(tick.dataset.cltick), { ticked: !!tick.checked });
     const date = ev.target.closest("input[data-cldate]");
     if (date) return clDateSet(date.value);
+    const alone = ev.target.closest("input[data-clalone]");
+    if (alone) return clAloneSet(Number(alone.dataset.clalone), !!alone.checked);
     const day = ev.target.closest("input[data-clrunday]");
     /* Refused, the box goes back to the date the log still holds. */
     if (day) return clRunWrite("/api/edit/checklist/run/date",
