@@ -339,6 +339,11 @@ button.link { border: 0; background: none; padding: 0 4px; color: var(--accent-t
 .clin { white-space: nowrap; color: var(--ink-muted); }
 .clflag { flex-basis: 100%; color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .clflag:empty { display: none; }
+.clfrom { color: var(--accent-text); font-weight: 600; }
+.clfrom:empty { display: none; }
+.clstep input[readonly] { background: var(--surface-sunk); color: var(--ink); }
+.clmark { color: var(--ink-faint); font-size: 11px; font-weight: 400; }
+.clform #clf_calcdiv, .clform #clf_calcmul { flex: 0 1 7em; }
 .clfoot { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
 .clfoot button { padding: 12px 18px; font-size: 15px; }
 .clfoot textarea { flex: 1 1 100%; box-sizing: border-box; min-height: 64px; padding: 10px;
@@ -3903,6 +3908,7 @@ const CLV = { id: null, mode: null, edit: null, runs: null, series: [], hiddenRu
 const CL_RUNS_HERE = WRITABLE || SNAPSHOT;
 const CL_KINDS = { packing: "Packing", recorded: "Recorded" };
 const CL_TYPES = { tick: "Tick", number: "Number", text: "Text" };
+const CL_PREFILLS = { last: "Keeps the last value", dive_date: "Starts with the value for the same dive date" };
 const CL_HEAD = `font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint)`;
 
 const clOne = id => (CL || []).find(c => c.id === id);
@@ -4079,13 +4085,184 @@ const clRange = i => i.low != null && i.high != null ? `${i.low}–${i.high}`
    The draft is the whole of a run so far: {uuid, started_local, dive_date,
    values: {item id: {ticked} or {value}}, note}. It is read from and written to
    localStorage on every tap rather than held in a variable, so what is on
-   the screen and what a reload would bring back cannot differ. */
+   the screen and what a reload would bring back cannot differ.
+
+   A run with nothing kept yet is a fresh one (clFresh): its steps that start
+   with a value start with it. The first thing kept writes those values
+   into the draft with everything else, and from then on the draft is what it
+   is -- a run in progress is never refilled from a newer one. */
 const clKey = c => `divelog-checklist-${c.kind === "packing" ? "ticks" : "run"}-${c.id}`;
 
 function clDraft(c) {
   let draft = null;
   try { draft = JSON.parse(localStorage.getItem(clKey(c)) || "null"); } catch (e) {}
-  return draft && typeof draft === "object" && draft.values ? draft : { values: {} };
+  return draft && typeof draft === "object" && draft.values ? draft : clFresh(c);
+}
+
+/* ---- values a run starts with (v20) ----------------------------------------
+
+   A step can start a fresh run already holding a value (`prefill`), marked
+   with where it came from until it is touched. Left alone it is an answer
+   like any other: done, and saved with the run as this run's own value.
+
+     last       what the step was given last time -- the date of a periodic
+                check, a sensor's expiry. The log says what that was (`last`
+                on the step): from the run completed latest, hidden ones left
+                out, through every rewording of the step (`chain`).
+     dive_date  what a run of any checklist for the same Dive Date recorded
+                under the step's series label -- a reading taken during
+                preparation, wanted again at assembly. The log gives the
+                value for each recent dive date (`dated` on the step). It is
+                looked up when the run starts and again whenever the Dive
+                Date is changed, for as long as the step has not been typed
+                into: a value the Owner typed is never replaced.
+
+   On the phone's copy both are as of the snapshot, so a run finished on this
+   device since then is newer and wins. */
+function clCarried(c, item) {
+  let last = item.last && clFilled(item.last.value) ? item.last : null;
+  if (!SNAPSHOT) return last;
+  const chain = item.chain || [item.id];
+  for (const run of CL_DEV.runs) {
+    if (run.checklist_id !== c.id || !Array.isArray(run.values)) continue;
+    const v = run.values.find(x => chain.includes(x.item_id) && x.state === "done"
+      && x.type === item.input_type && clFilled(x.value));
+    if (v && (!last || String(run.completed_local) > String(last.at)))
+      last = { value: v.value, at: run.completed_local };
+  }
+  return last;
+}
+
+function clDated(item, day) {
+  if (!clIsDay(day) || !item.series) return null;
+  let found = (item.dated && item.dated[day]) || null;
+  if (!SNAPSHOT) return found;
+  /* Runs finished here that the laptop is not known to have: those it has
+     are in the snapshot's own figures, or were hidden there. */
+  for (const run of CL_DEV.runs) {
+    if (run.dive_date !== day || !Array.isArray(run.values) || clRunState(run) === "laptop") continue;
+    const v = run.values.find(x => x.series === item.series && x.state === "done"
+      && x.type === "number" && clFilled(x.value));
+    if (v && (!found || String(run.completed_local) > String(found.at)))
+      found = { value: v.value, at: run.completed_local, checklist: run.checklist };
+  }
+  return found;
+}
+
+/* The entry a step starts with, or null: {value, carried, ...} where
+   `carried` is the mode it came by. */
+function clPrefill(c, item, day) {
+  if (item.input_type === "tick" || clIsCalc(item)) return null;
+  if (item.prefill === "last") {
+    const last = clCarried(c, item);
+    return last ? { value: last.value, carried: "last", at: last.at || null } : null;
+  }
+  if (item.prefill === "dive_date") {
+    const found = clDated(item, day);
+    return found ? { value: found.value, carried: "dive_date", day,
+                     from: found.checklist || null } : null;
+  }
+  return null;
+}
+
+function clFresh(c) {
+  const draft = { values: {} };
+  if (c.kind !== "recorded") return draft;
+  for (const item of c.items) {
+    const entry = clPrefill(c, item, clToday());
+    if (entry) draft.values[item.id] = entry;
+  }
+  return draft;
+}
+const clFromSaid = v => !v || !v.carried ? ""
+  : v.carried === "dive_date" ? `from ${v.from || "another checklist"}, ${v.day}`
+  : "from last time" + (v.at ? " · " + String(v.at).slice(0, 10) : "");
+
+/* ---- calculated steps (v20) ------------------------------------------------
+
+   A number step that is never typed. Its value comes from other steps of the
+   checklist, each named by its series label, to one decimal place:
+
+     scaled     the source's value ÷ `calc_divide` × `calc_multiply`, either
+                or both. The source is a step that is typed.
+     deviation  (source − against) ÷ against × 100: how far one step is from
+                another, in percent. The source is typed; `calc_against` may
+                be typed or a scaled step, so this is worked out second.
+
+   It is worked out from the draft every time it is asked for and never kept
+   in it, so it cannot be stale. It is done when every step it is calculated
+   from has a number, not applicable when one of them is, and otherwise not
+   done (a deviation against zero has no value), and is saved with the run as
+   a number like any other -- flagged against its own range like any other.
+   The log works it out again on saving and refuses a run that disagrees.
+
+   The rounding is the log's rule (Writer.calc_round, src/store/writes.py),
+   and the sums are done in the log's order, operation for operation, so that
+   the two cannot differ: a half rounds away from zero, and a value within
+   1e-9 of a half, in tenths, counts as the half. null where there is no
+   finite answer. */
+function clRound(q) {
+  if (q == null || !isFinite(q)) return null;
+  const r = Math.floor(Math.abs(q) * 10 + 0.5 + 1e-9) / 10;
+  return q < 0 && r ? -r : r;
+}
+function clCalc(source, divide, multiply) {
+  let q = Number(source);
+  if (divide != null) q = q / Number(divide);
+  if (multiply != null) q = q * Number(multiply);
+  return clRound(q);
+}
+function clDeviation(source, against) {
+  source = Number(source); against = Number(against);
+  return clRound((source - against) / against * 100);
+}
+const clIsCalc = item => item.input_type === "number" && item.calc_source != null;
+const clIsDeviation = item => clIsCalc(item) && item.calc_against != null;
+/* The one step a series label names for `item`, or null. */
+function clNamed(c, item, label) {
+  const named = c.items.filter(i => i.id !== item.id && i.input_type === "number" && i.series === label);
+  return named.length === 1 ? named[0] : null;
+}
+/* The steps a calculated step is worked out from: its source, which is typed,
+   and for a deviation what it is compared against, which is not a deviation. */
+function clCalcInputs(c, item) {
+  const source = clNamed(c, item, item.calc_source);
+  if (!source || clIsCalc(source)) return null;
+  if (!clIsDeviation(item)) return [source];
+  const against = clNamed(c, item, item.calc_against);
+  return against && !clIsDeviation(against) ? [source, against] : null;
+}
+function clCalcSaid(c, item) {
+  const name = label => { const step = clNamed(c, item, label); return step ? step.text : "“" + label + "”"; };
+  if (clIsDeviation(item))
+    return `(${name(item.calc_source)} − ${name(item.calc_against)}) ÷ ${name(item.calc_against)} × 100`;
+  return name(item.calc_source) + (item.calc_divide != null ? " ÷ " + item.calc_divide : "")
+    + (item.calc_multiply != null ? " × " + item.calc_multiply : "");
+}
+/* What a step holds on this run so far: the draft's entry, or for a
+   calculated step what the entries of its inputs make it. A deviation asks
+   this of a scaled step, which asks it of a typed one, and there it ends. */
+function clEntry(c, draft, item) {
+  if (!clIsCalc(item)) return draft.values[item.id] || {};
+  const inputs = clCalcInputs(c, item);
+  if (!inputs) return {};
+  const held = inputs.map(i => clEntry(c, draft, i));
+  if (held.some(clNa)) return { na: true };
+  if (!held.every(v => clFilled(v.value) && isFinite(Number(v.value)))) return {};
+  const value = clIsDeviation(item) ? clDeviation(held[0].value, held[1].value)
+    : clCalc(held[0].value, item.calc_divide, item.calc_multiply);
+  return value == null ? {} : { value };
+}
+/* After a change to the draft: every calculated step's box and flag, in
+   place. All of them -- there are few, and which depend on what was changed
+   is then nobody's to get wrong. */
+function clCalcShow(c, draft) {
+  for (const other of c.items) {
+    if (!clIsCalc(other)) continue;
+    const now = clEntry(c, draft, other).value ?? "";
+    $("#clcalc" + other.id).value = now;
+    $("#clflag" + other.id).textContent = clFlag(other, now);
+  }
 }
 
 function clDraftSave(c, draft) {
@@ -4136,8 +4313,31 @@ function clDateSet(value) {
   if (!c || CLV.mode !== "run") return;
   const draft = clDraft(c);
   draft.dive_date = clIsDay(value) ? value : null;
+  /* A step that starts with the value for the same dive date is looked up
+     again for the new one -- unless it has been typed into, which is to say
+     unless the draft holds anything for it but an untouched prefill. One
+     with nothing for the new date goes back to empty. Each box is touched
+     up in place: the date box is not to be redrawn under the picker. */
+  const moved = [];
+  for (const item of c.kind === "recorded" ? c.items : []) {
+    const had = draft.values[item.id];
+    if (item.prefill !== "dive_date" || (had && had.carried !== "dive_date")) continue;
+    const entry = clPrefill(c, item, draft.dive_date);
+    if (entry) draft.values[item.id] = entry; else delete draft.values[item.id];
+    moved.push(item);
+  }
   clDraftSave(c, draft);
   $("#clrunhead").textContent = clRunHead(c);
+  for (const item of moved) {
+    const v = draft.values[item.id] || {};
+    $("#clval" + item.id).value = v.value ?? "";
+    $("#clfrom" + item.id).textContent = clFromSaid(v);
+    $("#clflag" + item.id).textContent = clFlag(item, v.value);
+  }
+  if (moved.length) {
+    $("#clprogress").textContent = clProgress(c, draft);
+    clCalcShow(c, draft);
+  }
 }
 
 function clUuid() {
@@ -4188,8 +4388,8 @@ const clFlag = (item, value) => !clFilled(value) ? ""
   : clOut(item, value) ? `outside ${clRange(item)}${item.unit ? " " + item.unit : ""} — check it` : "";
 
 function clProgress(c, draft) {
-  const done = c.items.filter(i => clDone(i, draft.values[i.id])).length;
-  const na = c.items.filter(i => clNa(draft.values[i.id])).length;
+  const done = c.items.filter(i => clDone(i, clEntry(c, draft, i))).length;
+  const na = c.items.filter(i => clNa(clEntry(c, draft, i))).length;
   return `${done} of ${c.items.length - na} done` + (na ? ` · ${na} n/a` : "");
 }
 
@@ -4199,11 +4399,24 @@ function clRunHtml(c) {
      it is not asked about when finishing, and it is not a skip. A packing
      list is ticks and nothing else. */
   const step = item => {
-    const v = draft.values[item.id] || {}, na = clNa(v);
+    const calc = clIsCalc(item), v = clEntry(c, draft, item), na = clNa(v);
     const range = clRange(item);
     const said = `<span>${esc(item.text)}${
       item.hint ? `<small class="clhint">${esc(item.hint)}</small>` : ""}${
-      range ? `<small class="faint">expected ${range}${item.unit ? " " + esc(item.unit) : ""}</small>` : ""}</span>`;
+      range ? `<small class="faint">expected ${range}${item.unit ? " " + esc(item.unit) : ""}</small>` : ""}${
+      calc ? `<small class="faint">calculated: ${esc(clCalcSaid(c, item))}</small>` : ""}${
+      item.prefill && !calc && item.input_type !== "tick"
+        ? `<small class="clfrom" id="clfrom${item.id}">${esc(clFromSaid(v))}</small>` : ""}</span>`;
+    /* A calculated step is shown and not typed: a shut box that fills itself
+       from the steps it is calculated from. It has no N/A of its own -- it
+       does not apply exactly when one of them does not, and says so. */
+    if (calc)
+      return `<label class="clstep${na ? " na" : ""}">${said}
+        <span class="clin"><input type="number" readonly tabindex="-1" data-clcalc="${item.id}"
+          id="clcalc${item.id}" value="${esc(v.value ?? "")}" aria-label="${esc(item.text)}"${
+          na ? " disabled" : ""}>${item.unit ? " " + esc(item.unit) : ""}</span>${
+        na ? `<span class="clskip">n/a, as what it is calculated from is</span>` : ""}
+        <span class="clflag" id="clflag${item.id}">${esc(clFlag(item, v.value))}</span></label>`;
     const notApplicable = packing ? "" : `<button class="clna${na ? " on" : ""}" data-clna="${item.id}"
       aria-pressed="${na}" title="not applicable on this run">N/A</button>`;
     if (item.input_type === "tick")
@@ -4216,7 +4429,7 @@ function clRunHtml(c) {
       <span class="clin"><input ${number ? 'type="number" inputmode="decimal" step="any"'
           : 'type="text" class="cltextin" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"'}
         enterkeyhint="next" data-clval="${item.id}" value="${esc(v.value ?? "")}"
-        aria-label="${esc(item.text)}"${na ? " disabled" : ""}>${
+        aria-label="${esc(item.text)}" id="clval${item.id}"${na ? " disabled" : ""}>${
         item.unit ? " " + esc(item.unit) : ""}</span>${notApplicable}
       <span class="clflag" id="clflag${item.id}">${number ? esc(clFlag(item, v.value)) : ""}</span></label>`;
   };
@@ -4252,6 +4465,11 @@ function clEntered(itemId, entry) {
   clDraftSave(c, draft);
   $("#clprogress").textContent = clProgress(c, draft);
   if (item.input_type === "number") $("#clflag" + itemId).textContent = clFlag(item, entry.value);
+  /* Typed over, a value is no longer the one it started with. */
+  if (item.prefill && item.input_type !== "tick" && !clIsCalc(item))
+    $("#clfrom" + itemId).textContent = clFromSaid(entry);
+  /* And whatever is calculated from this step follows it, in its own box. */
+  clCalcShow(c, draft);
 }
 
 /* N/A pressed: on, or off again. The row is redrawn -- its box is shut while
@@ -4261,7 +4479,8 @@ function clEntered(itemId, entry) {
 function clNotApplicable(itemId) {
   const c = clOne(CLV.id);
   if (!c || c.kind !== "recorded" || CLV.mode !== "run") return;
-  const draft = clDraft(c);
+  const draft = clDraft(c), item = c.items.find(i => i.id === itemId);
+  if (!item || clIsCalc(item)) return;
   draft.values[itemId] = clNa(draft.values[itemId]) ? {} : { na: true };
   clDraftSave(c, draft);
   renderClPane();
@@ -4293,11 +4512,12 @@ async function clFinish() {
   const c = clOne(CLV.id);
   if (!c || c.kind !== "recorded" || !CL_RUNS_HERE) return;
   const draft = clDraft(c);
-  const undone = c.items.filter(i => !clDone(i, draft.values[i.id]) && !clNa(draft.values[i.id]));
-  const bad = c.items.find(i => i.input_type === "number" && clDone(i, draft.values[i.id])
-    && !isFinite(Number(draft.values[i.id].value)));
+  const held = i => clEntry(c, draft, i);
+  const undone = c.items.filter(i => !clDone(i, held(i)) && !clNa(held(i)));
+  const bad = c.items.find(i => i.input_type === "number" && clDone(i, held(i))
+    && !isFinite(Number(held(i).value)));
   if (bad) { clRunError(`"${bad.text}" needs a number.`); return; }
-  if (!c.items.some(i => clDone(i, draft.values[i.id]))) { clRunError("Nothing has been done yet."); return; }
+  if (!c.items.some(i => clDone(i, held(i)))) { clRunError("Nothing has been done yet."); return; }
   if (undone.length && !confirm(
       `${clPlural(undone.length, "step")} not done:\n\n`
       + undone.slice(0, 12).map(i => "• " + i.text).join("\n")
@@ -4305,7 +4525,7 @@ async function clFinish() {
       + "\n\nFinish anyway? They will be recorded as skipped.")) return;
   if (!draft.uuid) clDraftSave(c, draft);      /* the uuid outlives a failed save */
   const answer = i => {
-    const v = draft.values[i.id] || {}, done = clDone(i, v);
+    const v = held(i), done = clDone(i, v);
     return { na: clNa(v), done,
              value: !done || i.input_type === "tick" ? null
                : i.input_type === "number" ? Number(v.value) : String(v.value).trim() };
@@ -4324,7 +4544,8 @@ async function clFinish() {
         const a = answer(i);
         return { item_id: i.id, label: i.text, section: i.section || null, group: i.grp || null,
                  type: i.input_type, state: a.na ? "na" : a.done ? "done" : "skipped",
-                 value: a.value, unit: i.unit || null, series: i.series || null };
+                 value: a.value, unit: i.unit || null, series: i.series || null,
+                 calculated: clIsCalc(i) || undefined };
       }) });
     try { await clDevicePut(run); }
     catch (e) { clRunError("This device would not keep the run: " + e.message
@@ -4356,7 +4577,15 @@ async function clFinish() {
 function clItemSummary(item) {
   const bits = [item.hint, item.input_type === "tick" ? "" : CL_TYPES[item.input_type].toLowerCase(),
                 item.unit, clRange(item),
-                item.series ? `charted as “${item.series}”` : ""].filter(Boolean);
+                item.series ? `charted as “${item.series}”` : "",
+                CL_PREFILLS[item.prefill] ? CL_PREFILLS[item.prefill].toLowerCase() : "",
+                item.calc_source == null ? ""
+                  : item.calc_against != null
+                    ? `calculated: % difference of “${item.calc_source}” from “${item.calc_against}”`
+                  : `calculated: “${item.calc_source}”${
+                      item.calc_divide != null ? " ÷ " + item.calc_divide : ""}${
+                      item.calc_multiply != null ? " × " + item.calc_multiply : ""}`,
+               ].filter(Boolean);
   if (!bits.length) return "";
   return ` <small class="faint">${esc(bits.join(" · "))}</small>`;
 }
@@ -4380,6 +4609,18 @@ function clEditorHtml(c) {
       <button data-clitemedit="${item.id}">Edit</button>
       <button data-clretire="${item.id}">Retire</button></span></div>`);
   const recorded = c.kind === "recorded";
+  /* What a step can be calculated from: the series labels of the checklist's
+     other number steps that are typed, not worked out themselves. What it
+     can be compared against: those, and the scaled ones. The log holds the
+     rules and refuses anything else; this only offers what it will take,
+     and the step's own choices even if they have since gone. */
+  const labels = (keep, own) => [...new Set(c.items.filter(i => i.input_type === "number"
+    && i.series && i.id !== CLV.edit && keep(i)).map(i => i.series).concat(own ? [own] : []))];
+  const sources = labels(i => i.calc_source == null, f.calc_source);
+  const againsts = labels(i => i.calc_against == null, f.calc_against);
+  const pick = (id, label, none, options, chosen, word) => `<select id="${id}" aria-label="${label}">
+      <option value="">${none}</option>${options.map(o =>
+        `<option value="${esc(o)}"${o === chosen ? " selected" : ""}>${word} ${esc(o)}</option>`).join("")}</select>`;
   return `<div class="addrow"><button data-clrename="${c.id}">Rename</button></div>
     <h4 class="clsec">Notes shown at the top when it is run</h4>
     <textarea id="clf_notes" class="clnotesin" rows="4" aria-label="notes" data-clnotesin="1"
@@ -4402,11 +4643,27 @@ function clEditorHtml(c) {
         <input id="clf_low" type="number" step="any" placeholder="low" aria-label="expected low" value="${val(f.low)}">
         <input id="clf_high" type="number" step="any" placeholder="high" aria-label="expected high" value="${val(f.high)}">
         <input id="clf_series" placeholder="series label, e.g. Cell 1 mV" aria-label="series label"
-          value="${val(f.series)}">` : ""}
+          value="${val(f.series)}">
+        <select id="clf_prefill" aria-label="starts each run with">
+          <option value="">Starts each run empty</option>${Object.keys(CL_PREFILLS).map(mode =>
+            `<option value="${mode}"${mode === f.prefill ? " selected" : ""}>${CL_PREFILLS[mode]}</option>`).join("")}</select>
+        ${pick("clf_calc", "calculated from", "Calculated from… (typed in, not calculated)",
+               sources, f.calc_source, "Calculated from")}
+        <input id="clf_calcdiv" type="number" step="any" placeholder="divided by"
+          aria-label="divided by" value="${val(f.calc_divide)}">
+        <input id="clf_calcmul" type="number" step="any" placeholder="multiplied by"
+          aria-label="multiplied by" value="${val(f.calc_multiply)}">
+        ${pick("clf_against", "as a percentage difference from", "…or its % difference from (none)",
+               againsts, f.calc_against, "% difference from")}` : ""}
       <button data-clitemsave="1">${editing ? "Save step" : "Add step"}</button>
       ${editing ? `<button data-clitemcancel="1">Cancel</button>` : ""}</div>
     <p class="faint">${recorded ? "Unit, expected range and series label are for number steps. A step with a "
-        + "series label is charted across runs. " : ""}Rewording a step does not change runs already
+        + "series label is charted across runs. A text or number step that keeps the last value starts "
+        + "each run with what it was given last time, to keep or change; one that starts with the value "
+        + "for the same dive date takes what any checklist's run for that date recorded under the same "
+        + "series label. A number step calculated from another is never typed: it is that step's value "
+        + "divided and multiplied by the numbers given (either or both), or its difference from a second "
+        + "step as a percentage of that step, to one decimal place, on every run. " : ""}Rewording a step does not change runs already
       saved: they keep the wording they were run against. A retired step can be put back.</p>
     ${c.retired_items.length ? `<h4 class="clsec">Retired steps</h4>` + c.retired_items.map(item =>
       `<div class="clrow"><span class="cltext faint">${esc(item.text)}${clItemSummary(item)}</span>
@@ -4444,6 +4701,17 @@ async function clItemSave() {
     input_type: type, unit: number ? read("#clf_unit") || null : null,
     low: number ? read("#clf_low") || null : null, high: number ? read("#clf_high") || null : null,
     series: number ? read("#clf_series") || null : null };
+  if (c.kind === "recorded") {
+    fields.prefill = type !== "tick" ? read("#clf_prefill") || null : null;
+    fields.calc_source = number ? read("#clf_calc") || null : null;
+    /* A % difference takes no factors, so what is left in those boxes is not
+       sent with one. One picked with no "calculated from" is sent as it is:
+       the log says what is missing. */
+    fields.calc_against = number ? read("#clf_against") || null : null;
+    const scaled = number && fields.calc_source && !fields.calc_against;
+    fields.calc_divide = scaled ? read("#clf_calcdiv") || null : null;
+    fields.calc_multiply = scaled ? read("#clf_calcmul") || null : null;
+  }
   if (!fields.text) { clError("Say what the step is."); return; }
   const done = CLV.edit != null
     ? await clWrite("/api/edit/checklist/item/edit", { id: CLV.edit, fields })
@@ -4467,7 +4735,8 @@ function clValueShown(v) {
   if (v.skipped) return `<span class="clskip">skipped</span>`;
   if (v.input_type === "tick") return "✓";
   return `${esc(v.value)}${v.unit ? " " + esc(v.unit) : ""}${
-    v.out_of_range ? ` <span class="clout">outside range</span>` : ""}`;
+    v.out_of_range ? ` <span class="clout">outside range</span>` : ""}${
+    v.calculated ? ` <span class="clmark">calculated</span>` : ""}`;
 }
 
 /* A run's values as table rows under their headings; `shown` draws the cell. */
@@ -4523,7 +4792,8 @@ function clRunCard(run) {
   const took = run.started_local && run.completed_local
     ? Math.round((Date.parse(run.completed_local.replace(" ", "T"))
                 - Date.parse(run.started_local.replace(" ", "T"))) / 60000) : null;
-  const values = clValueRows(run.values, v => fix ? clValueShown(v)
+  /* A calculated value is not corrected itself: it follows its source. */
+  const values = clValueRows(run.values, v => fix || v.calculated ? clValueShown(v)
       : `<button class="link" data-clfix="${run.id}" data-item="${v.item_id}"
            title="correct this value">${clValueShown(v)}</button>`);
   const skipped = run.values.filter(v => v.skipped).length;
@@ -4564,7 +4834,8 @@ function clHistoryHtml(c) {
       by the day it was completed. A run shows on every dive of its Dive Date unless it is pinned
       to one.</p>
     ${WRITABLE ? `<p class="faint">Press a value to correct it; the correction is logged with what it
-      replaced. A hidden run leaves the trends and can be restored.</p>` : ""}`;
+      replaced. A calculated value is corrected through the step it is calculated from, and follows it.
+      A hidden run leaves the trends and can be restored.</p>` : ""}`;
 }
 
 /* One chart per unit, a line per series: three cells in millivolts share an
@@ -4597,7 +4868,8 @@ function clTrendHtml(series) {
   }
   const rows = [...runs.values()].sort((a, b) => a.stamp.localeCompare(b.stamp));
   const table = `<div class="tablewrap"><table class="cltable"><thead><tr><th>Run</th>${
-      series.map(s => `<th class="num">${esc(s.series)}</th>`).join("")}</tr></thead><tbody>${
+      series.map(s => `<th class="num">${esc(s.series)}${
+        s.calculated ? ` <span class="clmark">calculated</span>` : ""}</th>`).join("")}</tr></thead><tbody>${
       rows.map(r => `<tr><td>${esc(r.said)}</td>${series.map(s => {
         const p = r.cells[s.series];
         return `<td class="num${p && p.out_of_range ? " clout" : ""}">${p ? esc(p.value) : "—"}</td>`;
@@ -4869,7 +5141,7 @@ function clDeviceCard(run) {
   const state = clRunState(run), open = CL_DEV.open === run.uuid;
   const skipped = run.values.filter(v => v.state === "skipped").length;
   const shown = v => clValueShown({ input_type: v.type, na: v.state === "na",
-    skipped: v.state === "skipped", value: v.value, unit: v.unit });
+    skipped: v.state === "skipped", value: v.value, unit: v.unit, calculated: v.calculated });
   /* The Dive Date can be put right here for as long as the laptop is not
      known to have the run; after that it is the laptop's to change. */
   const day = state === "laptop" ? "" : `<label class="cldate">Dive date
