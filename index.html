@@ -327,6 +327,17 @@ button.link { border: 0; background: none; padding: 0 4px; color: var(--accent-t
 .clsechead.off .clseccount { font-style: italic; color: var(--ink-faint); }
 .clsechead button.clsecoff { flex: none; min-width: 52px; min-height: 44px; padding: 8px 12px;
                              font-size: 13px; }
+/* One-off items on a packing list: each a tick row like any other, marked as
+   being for this use only, with a thumb-sized button to take it off again;
+   and under them the box they are typed into, in 16px type so that iOS does
+   not zoom the page when it is tapped. */
+.clonce { color: var(--accent-text); font-weight: 600; }
+.clstep button.clextradrop { flex: none; min-width: 52px; min-height: 44px; padding: 8px 10px;
+                             font-size: 13px; }
+.clextraadd { display: flex; gap: 10px; align-items: center; min-height: 52px; padding: 4px 0; }
+.clextraadd input[type=text] { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box;
+                               font-size: 16px; padding: 10px; }
+.clextraadd button { flex: none; min-width: 64px; min-height: 44px; padding: 8px 14px; font-size: 15px; }
 .clalone { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
 .clalone input { margin: 0; min-height: 0; padding: 0; }
 /* The Dive Date box: 16px type for the same reason as the step boxes. */
@@ -3903,9 +3914,9 @@ function wireLife() {
    where their ticks go:
 
      packing   ticks only, kept on this device in localStorage with the Dive
-               Date they are for and the sections switched off as not
-               needed, and cleared by Reset. Nothing about a packing run is
-               ever sent anywhere.
+               Date they are for, the sections switched off as not needed
+               and the one-off items typed in for this use, and cleared by
+               Reset. Nothing about a packing run is ever sent anywhere.
      recorded  a tick, a number or a few words per step. Work in progress is
                written to localStorage on every tap, so a reload or a phone
                that slept loses nothing; Finish sends the whole run, once,
@@ -4467,7 +4478,7 @@ const clFlag = (item, value) => !clFilled(value) ? ""
    Nothing here redraws the list. A list of several hundred steps is ticked
    and its sections switched by touching up the few nodes that changed, so
    the page stays where the thumb left it. */
-function clBlocks(c) {
+function clBlocks(c, draft) {
   const blocks = [];
   for (const item of c.items) {
     const name = item.section || "";
@@ -4475,28 +4486,41 @@ function clBlocks(c) {
     if (!block || block.name !== name) blocks.push(block = { n: blocks.length, name, items: [] });
     block.items.push(item);
   }
+  /* The section that takes one-off items (below): the last block of that
+     name, or one of its own at the end when no step is under it. */
+  const extras = clExtrasName(c, draft);
+  if (extras) {
+    let home = null;
+    for (const block of blocks) if (block.name === extras) home = block;
+    if (!home) blocks.push(home = { n: blocks.length, name: extras, items: [] });
+    home.extras = true;
+  }
   return blocks;
 }
 const clOff = (draft, block) => !!(block.name && draft.off && draft.off[block.name]);
-const clPacked = (draft, block) => block.items.filter(i => clDone(i, draft.values[i.id])).length;
+const clExtrasOf = (draft, block) => block.extras ? clExtras(draft) : [];
+const clPacked = (draft, block) => block.items.filter(i => clDone(i, draft.values[i.id])).length
+  + clExtrasOf(draft, block).filter(x => x.ticked).length;
+const clPackAll = (draft, block) => block.items.length + clExtrasOf(draft, block).length;
 /* What a section's heading says of it: not needed, or ticked/total, with a
-   mark once that is all of them. */
+   mark once that is all of them. A section that is there only to take
+   one-off items, and has none yet, has nothing to count. */
 function clPackSaid(draft, block) {
   if (clOff(draft, block)) return "not needed";
-  const done = clPacked(draft, block), all = block.items.length;
-  return done === all ? `✓ ${done}/${all} done` : `${done}/${all}`;
+  const done = clPacked(draft, block), all = clPackAll(draft, block);
+  return !all ? "no items yet" : done === all ? `✓ ${done}/${all} done` : `${done}/${all}`;
 }
 const clPackClass = (draft, block) => "clsechead" + (clOff(draft, block) ? " off"
-  : clPacked(draft, block) === block.items.length ? " done" : "");
+  : clPackAll(draft, block) && clPacked(draft, block) === clPackAll(draft, block) ? " done" : "");
 function clPackProgress(c, draft) {
-  const blocks = clBlocks(c), on = blocks.filter(b => !clOff(draft, b));
+  const blocks = clBlocks(c, draft), on = blocks.filter(b => !clOff(draft, b));
   const off = new Set(blocks.filter(b => clOff(draft, b)).map(b => b.name)).size;
   const sum = list => list.reduce((a, b) => a + b, 0);
-  return `${sum(on.map(b => clPacked(draft, b)))} of ${sum(on.map(b => b.items.length))} packed`
+  return `${sum(on.map(b => clPacked(draft, b)))} of ${sum(on.map(b => clPackAll(draft, b)))} packed`
     + (off ? `, ${clPlural(off, "section")} not needed` : "");
 }
 function clPackSteps(c, draft, each) {
-  return clBlocks(c).map(block => {
+  return clBlocks(c, draft).map(block => {
     const off = clOff(draft, block);
     let lastGroup = "";
     const rows = block.items.map(item => {
@@ -4504,7 +4528,7 @@ function clPackSteps(c, draft, each) {
       const head = group && group !== lastGroup ? `<h5 class="clgrp">${esc(group)}</h5>` : "";
       lastGroup = group;
       return head + each(item);
-    }).join("");
+    }).join("") + (block.extras ? clExtrasHtml(c, draft) : "");
     /* Steps with no section that open the list need no heading; after a
        section they get a bare one, so they do not read as part of it. */
     const head = !block.name && block.n === 0 ? "" : `<div class="${clPackClass(draft, block)}" id="clsech${block.n}">
@@ -4533,7 +4557,7 @@ function clPackShow(draft, block) {
 function clSectionOff(n) {
   const c = clOne(CLV.id);
   if (!c || c.kind !== "packing" || CLV.mode !== "run") return;
-  const draft = clDraft(c), blocks = clBlocks(c), block = blocks[n];
+  const draft = clDraft(c), blocks = clBlocks(c, draft), block = blocks[n];
   if (!block || !block.name) return;
   const off = Object.assign({}, draft.off);
   if (off[block.name]) delete off[block.name]; else off[block.name] = true;
@@ -4541,6 +4565,119 @@ function clSectionOff(n) {
   clDraftSave(c, draft);
   for (const other of blocks) if (other.name === block.name) clPackShow(draft, other);
   $("#clprogress").textContent = clProgress(c, draft);
+}
+
+/* ---- one-off items on a packing list (v22) -----------------------------------
+
+   A packing list can name one of its sections as the one that takes one-off
+   items (`extras_section` on the checklist, set in the editor): things
+   needed on the day being packed for and not in general. On the run screen
+   that section ends with a box, Add item for this use, and each thing added
+   is a tick row like the steps above it, marked "this use only" and with a
+   button to take it off again. If no step is under that name -- the section
+   was renamed, or never had any -- it is drawn at the end of the list all
+   the same.
+
+   The items are no part of the checklist. They are kept with the ticks, in
+   the same draft and so on this device only (`extras`: [{id, text, ticked}],
+   the id counted up within the draft), where a reload finds them, a newer
+   snapshot leaves them alone and Reset clears them. Nothing here asks the
+   network for anything, on the laptop either: the list's own steps are
+   changed in the editor and nowhere else.
+
+   They belong to the draft, not to the section's name: whatever section the
+   checklist names now is where they show. Should it stop naming one -- or
+   this be a snapshot from before it did -- the items already here are still
+   shown, under the name they were added under (`extras_for`), to be ticked
+   or taken off, with no box to add more; nothing typed is quietly hidden.
+
+   Like the rest of a packing list, none of this redraws the list. Adding and
+   removing rewrite the one small node that holds the one-off rows; ticking
+   touches the counts only. */
+const CL_EXTRA_CHARS = 200, CL_EXTRA_MOST = 100;
+const clExtras = draft => Array.isArray(draft && draft.extras) ? draft.extras.filter(x =>
+  x && typeof x.text === "string" && Number.isFinite(x.id)) : [];
+/* Whether one-off items can be added to this list, as it is now. */
+const clExtrasOpen = c => c.kind === "packing" && typeof c.extras_section === "string"
+  && !!c.extras_section.trim();
+function clExtrasName(c, draft) {
+  if (c.kind !== "packing") return "";
+  if (clExtrasOpen(c)) return c.extras_section.trim();
+  return clExtras(draft).length && typeof draft.extras_for === "string" ? draft.extras_for : "";
+}
+/* Always through esc(): this is text typed on the device, drawn as markup. */
+function clExtraRows(draft) {
+  return clExtras(draft).map(x => `<label class="clstep clextra"><input type="checkbox" data-clextratick="${x.id}"${
+      x.ticked ? " checked" : ""}><span>${esc(x.text)}<small class="clonce">this use only</small></span>
+    <button class="clextradrop" data-clextradrop="${x.id}" aria-label="remove ${esc(x.text)}"
+      title="take this one-off item off again">Remove</button></label>`).join("");
+}
+function clExtrasHtml(c, draft) {
+  return `<div id="clextras">${clExtraRows(draft)}</div>` + (clExtrasOpen(c) ? `<div class="clextraadd">
+      <input type="text" id="clextrain" data-clextrain="1" maxlength="${CL_EXTRA_CHARS}" enterkeyhint="done"
+        autocomplete="off" placeholder="Add item for this use" aria-label="add item for this use">
+      <button data-clextraadd="1">Add</button></div>
+    <div class="clflag" id="clextrasaid"></div>` : "");
+}
+function clExtraSay(message) { const said = $("#clextrasaid"); if (said) said.textContent = message || ""; }
+/* After a change to the one-off items: their section's count and the count
+   at the top, in place. `was` is the block they were in before the change:
+   a section that was there only for them, on a list that no longer names
+   one, goes when the last of them does. */
+function clExtrasShow(c, draft, was) {
+  const blocks = clBlocks(c, draft), block = was ? blocks[was.n] : blocks.find(b => b.extras);
+  if (block) clPackShow(draft, block);
+  else if (was) for (const id of ["#clsech", "#clsecbody"]) {
+    const gone = $(id + was.n);
+    if (gone) gone.hidden = true;
+  }
+  $("#clprogress").textContent = clProgress(c, draft);
+}
+/* Add pressed, or Enter in the box. What was typed is trimmed; nothing at
+   all is not an item; and one that is too long, one too many or there
+   already is refused in a line under the box, which keeps what was typed. */
+function clExtraAdd() {
+  const c = clOne(CLV.id), box = $("#clextrain");
+  if (!c || CLV.mode !== "run" || !clExtrasOpen(c) || !box) return;
+  const text = String(box.value || "").trim();
+  if (!text) { box.value = ""; return clExtraSay(""); }
+  if (text.length > CL_EXTRA_CHARS)
+    return clExtraSay(`An item is ${CL_EXTRA_CHARS} characters at most; this is ${text.length}.`);
+  const draft = clDraft(c), extras = clExtras(draft);
+  if (extras.length >= CL_EXTRA_MOST)
+    return clExtraSay(`That is ${CL_EXTRA_MOST} one-off items, as many as a list takes. Remove one first.`);
+  const same = extras.find(x => x.text.toLowerCase() === text.toLowerCase());
+  if (same) return clExtraSay(`“${same.text}” is already among the one-off items.`);
+  extras.push({ id: extras.reduce((most, x) => Math.max(most, x.id), 0) + 1, text, ticked: false });
+  draft.extras = extras;
+  draft.extras_for = c.extras_section.trim();
+  clDraftSave(c, draft);
+  box.value = "";
+  clExtraSay("");
+  $("#clextras").innerHTML = clExtraRows(draft);
+  clExtrasShow(c, draft);
+}
+function clExtraTicked(id, yes) {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "packing" || CLV.mode !== "run") return;
+  const draft = clDraft(c), extras = clExtras(draft), one = extras.find(x => x.id === id);
+  if (!one) return;
+  one.ticked = !!yes;
+  draft.extras = extras;
+  clDraftSave(c, draft);
+  clExtrasShow(c, draft);
+}
+function clExtraDrop(id) {
+  const c = clOne(CLV.id);
+  if (!c || c.kind !== "packing" || CLV.mode !== "run") return;
+  const draft = clDraft(c), extras = clExtras(draft);
+  if (!extras.some(x => x.id === id)) return;
+  const was = clBlocks(c, draft).find(b => b.extras);
+  draft.extras = extras.filter(x => x.id !== id);
+  clDraftSave(c, draft);
+  clExtraSay("");
+  $("#clextras").innerHTML = clExtraRows(draft);
+  clExtrasShow(c, draft, was);
 }
 
 function clProgress(c, draft) {
@@ -4597,7 +4734,9 @@ function clRunHtml(c) {
     <div class="err" id="clrunerr"></div>
     <div class="clfoot">${packing
       ? `<button data-clreset="1">Reset</button>
-         <span class="faint">Ticks, the date and the sections switched off are kept on this device only. Reset clears them for next time.</span>`
+         <span class="faint">${clExtrasName(c, draft)
+           ? "Ticks, the date, the sections switched off and the one-off items are kept on this device only. Reset clears them for next time."
+           : "Ticks, the date and the sections switched off are kept on this device only. Reset clears them for next time."}</span>`
       : `<textarea data-clnote="1" id="clrunnote" placeholder="note (optional)"
            aria-label="note">${esc(draft.note || "")}</textarea>
          <button data-clfinish="1" class="on">Finish and save</button>
@@ -4623,7 +4762,7 @@ function clEntered(itemId, entry) {
   $("#clprogress").textContent = clProgress(c, draft);
   /* On a packing list, the count on the heading of the step's own section. */
   if (c.kind === "packing") {
-    const block = clBlocks(c).find(b => b.items.includes(item));
+    const block = clBlocks(c, draft).find(b => b.items.includes(item));
     if (block) clPackShow(draft, block);
   }
   if (item.input_type === "number") $("#clflag" + itemId).textContent = clFlag(item, entry.value);
@@ -4659,7 +4798,10 @@ function clNoteTyped(text) {
 function clReset() {
   const c = clOne(CLV.id);
   if (!c) return;
-  if (!confirm(c.kind === "packing" ? `Clear every tick on "${c.name}"?`
+  /* Reset takes the one-off items with the ticks, and they were typed: say so. */
+  const extras = c.kind === "packing" ? clExtras(clDraft(c)).length : 0;
+  if (!confirm(c.kind === "packing" ? `Clear every tick on "${c.name}"?` + (extras
+        ? ` This also removes the ${clPlural(extras, "one-off item")} added for this use.` : "")
       : `Start "${c.name}" again? What has been entered so far is cleared; nothing was saved to the log.`))
     return;
   clDraftClear(c);
@@ -4788,12 +4930,34 @@ function clEditorHtml(c) {
      (The log refuses it too.) */
   const prefills = Object.keys(CL_PREFILLS).filter(mode =>
     mode !== "dive_date" || !clAlone(c) || f.prefill === mode);
+  /* A packing list's section for one-off items (v22): one of its sections,
+     a new name, or none. The setting is a name and outlives the section: if
+     its steps have since been renamed, moved or retired it is still offered,
+     and still chosen, and says that it has no permanent items now. */
+  const sections = [...new Set(c.items.map(i => i.section).filter(Boolean))];
+  const extras = !recorded && typeof c.extras_section === "string" ? c.extras_section : "";
+  const bare = !!extras && !sections.includes(extras);
+  const extrasForm = recorded ? "" : `<h4 class="clsec">Section for one-off items</h4>
+    <div class="addrow"><select id="clf_extras" aria-label="section for one-off items">
+        <option value="">None</option>${sections.concat(bare ? [extras] : []).map(s =>
+          `<option value="${esc(s)}"${s === extras ? " selected" : ""}>${esc(s)}${
+            s === extras && bare ? " (no permanent items now)" : ""}</option>`).join("")}</select>
+      <input id="clf_extrasnew" maxlength="120" placeholder="or a new section name"
+        aria-label="a new section name for one-off items">
+      <button data-clextrasset="${c.id}">Save</button></div>
+    <p class="faint" id="clextrasnote">${!extras
+      ? "None: nothing can be added while packing. Name a section and it ends with an “Add item for this use” box when the list is packed from."
+      : (bare ? `“${esc(extras)}” has no permanent items now: its steps were renamed, moved or retired, or it never had any. `
+              + "It is still the section for one-off items, and is drawn at the end of the list when packing. "
+          : `When packing, “${esc(extras)}” ends with an “Add item for this use” box. `)
+        + "What is added there stays on the device it was typed on, is cleared by Reset and never changes this list."}</p>`;
   return `<div class="addrow"><button data-clrename="${c.id}">Rename</button>${
       recorded ? `<label class="clalone"><input type="checkbox" data-clalone="${c.id}"${
         clAlone(c) ? " checked" : ""}> Periodic check: saved on a date, not linked to dives</label>` : ""}</div>
     ${recorded ? `<p class="faint" id="clalonesaid">${esc(CLV.said || (clAlone(c)
       ? "Each run is saved on its date and shown on no dive; its history says how long ago it was last done."
       : ""))}</p>` : ""}
+    ${extrasForm}
     <h4 class="clsec">Notes shown at the top when it is run</h4>
     <textarea id="clf_notes" class="clnotesin" rows="4" aria-label="notes" data-clnotesin="1"
       placeholder="standing notes: what it is for, dates that change rarely">${esc(notes)}</textarea>
@@ -4893,6 +5057,13 @@ async function clItemSave() {
     ? await clWrite("/api/edit/checklist/item/edit", { id: CLV.edit, fields })
     : await clWrite("/api/edit/checklist/item/add", { checklist_id: c.id, fields });
   if (done && CLV.edit != null) { CLV.edit = null; renderClPane(); }
+}
+
+/* The section for one-off items, saved from the editor: a new name if one
+   was typed, else the one picked, else none. Logged; no step is written. */
+function clExtrasSet(id) {
+  const typed = String($("#clf_extrasnew").value || "").trim();
+  return clWrite("/api/edit/checklist/extras", { id, section: typed || $("#clf_extras").value || null });
 }
 
 /* The periodic-check box in the editor, changed. Logged; no run is written.
@@ -5642,6 +5813,10 @@ function wireChecklists() {
     if (hit(ev, "climport")) return clImport();
     if ((d = hit(ev, "clna"))) { ev.preventDefault(); return clNotApplicable(Number(d.clna)); }
     if ((d = hit(ev, "clsecoff"))) { ev.preventDefault(); return clSectionOff(Number(d.clsecoff)); }
+    if (hit(ev, "clextraadd")) { ev.preventDefault(); return clExtraAdd(); }
+    /* In the row's label, like N/A: the press is not to tick the box as well. */
+    if ((d = hit(ev, "clextradrop"))) { ev.preventDefault(); return clExtraDrop(Number(d.clextradrop)); }
+    if ((d = hit(ev, "clextrasset"))) return clExtrasSet(Number(d.clextrasset));
     if (hit(ev, "clitemsave")) return clItemSave();
     if (hit(ev, "clitemcancel")) { CLV.edit = null; return renderClPane(); }
     if ((d = hit(ev, "clitemedit"))) { CLV.edit = Number(d.clitemedit); return renderClPane(); }
@@ -5684,6 +5859,8 @@ function wireChecklists() {
   body.addEventListener("change", (ev) => {
     const tick = ev.target.closest("input[data-cltick]");
     if (tick) return clEntered(Number(tick.dataset.cltick), { ticked: !!tick.checked });
+    const extra = ev.target.closest("input[data-clextratick]");
+    if (extra) return clExtraTicked(Number(extra.dataset.clextratick), !!extra.checked);
     const date = ev.target.closest("input[data-cldate]");
     if (date) return clDateSet(date.value);
     const alone = ev.target.closest("input[data-clalone]");
@@ -5701,11 +5878,14 @@ function wireChecklists() {
     if (note) return clNoteTyped(note.value);
     const notes = ev.target.closest("textarea[data-clnotesin]");
     if (notes) CLV.notes = notes.value;
+    /* Typing on: what was said of the last attempt no longer applies. */
+    if (ev.target.closest("input[data-clextrain]")) clExtraSay("");
   });
   body.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
     if (ev.target.closest("#clnewname")) return clCreate();
     if (ev.target.closest("#clf_text")) return clItemSave();
+    if (ev.target.closest("input[data-clextrain]")) { ev.preventDefault(); return clExtraAdd(); }
     /* On the run screen Enter is "next": on to the box after this one. */
     const box = ev.target.closest("input[data-clval]");
     if (box) {
